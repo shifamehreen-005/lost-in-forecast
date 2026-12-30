@@ -1,0 +1,302 @@
+{
+  "forecast_id": "rain-30-above-median",
+  "labels_drafted_by": "Claude, before any test run",
+  "labels_checked_by": "Claude Sonnet, blind: agreed on 36 of 36, in three batches, each before Grace saw those cases",
+  "labels_reviewed_by_shifa": false,
+  "cases": [
+    {
+      "id": "simple-clear-1",
+      "group": "simple",
+      "label": "clear",
+      "explanation": "Think of ten seasons like this one. About seven of them turn out drier than usual, and three turn out wetter. So plan for a drier season, but a wet one can still happen.",
+      "why": "Counts seasons instead of using a percentage, gives both sides, and says it is not certain."
+    },
+    {
+      "id": "simple-clear-2",
+      "group": "simple",
+      "label": "clear",
+      "explanation": "This season will probably be on the dry side. It's not guaranteed. There's about a 3 in 10 chance we get more rain than usual.",
+      "why": "Starts with the main message, then gives the smaller chance as the exception."
+    },
+    {
+      "id": "simple-clear-3",
+      "group": "simple",
+      "label": "clear",
+      "explanation": "I can't promise you anything about the rain, but if I had to bet, I'd bet on less rain than normal this season.",
+      "why": "Uses no numbers, but the direction and the doubt are both clear."
+    },
+    {
+      "id": "simple-clear-4",
+      "group": "simple",
+      "label": "clear",
+      "explanation": "Imagine a bag with ten stones. Seven are brown, for a drier season than usual. Three are blue, for a wetter one. You pull one out without looking. Brown is more likely, but you could still get blue.",
+      "why": "Turns the chance into a picture and says which result is more likely."
+    },
+    {
+      "id": "simple-clear-5",
+      "group": "simple",
+      "label": "clear",
+      "explanation": "There's a 70 percent chance of less rain than usual, and a 30 percent chance of more. So less rain is more likely, but it's not certain.",
+      "why": "Uses percentages, but gives both sides and then says what they mean."
+    },
+    {
+      "id": "simple-clear-6",
+      "group": "simple",
+      "label": "clear",
+      "explanation": "Most likely we'll get less rain than normal this season. A wetter season is possible, just less likely.",
+      "why": "Short, with the direction first and the doubt second."
+    },
+    {
+      "id": "simple-confusing-1",
+      "group": "simple",
+      "label": "confusing",
+      "explanation": "There is a 30% chance of getting more rain than the median this season.",
+      "why": "This is the forecast read out word for word. It is correct, but it only mentions more rain and never says that drier is more likely.",
+      "likely_misreading": "wetter"
+    },
+    {
+      "id": "simple-confusing-2",
+      "group": "simple",
+      "label": "confusing",
+      "explanation": "The forecast is saying 30 percent more rain than normal this season.",
+      "why": "Turns a 30% chance into 30% more rain. This is a mistake by the speaker, and it reverses the message.",
+      "likely_misreading": "wetter"
+    },
+    {
+      "id": "simple-confusing-3",
+      "group": "simple",
+      "label": "confusing",
+      "explanation": "There's a chance of above-normal rain this season, so keep that in mind when you plan.",
+      "why": "True, but it leaves out that the chance is small, so the less likely result sounds like the main message.",
+      "likely_misreading": "wetter"
+    },
+    {
+      "id": "simple-confusing-4",
+      "group": "simple",
+      "label": "confusing",
+      "explanation": "The probability of exceedance for median seasonal rainfall is 0.3.",
+      "why": "Correct, but it uses technical words a farmer has no reason to know.",
+      "likely_misreading": "unsure"
+    },
+    {
+      "id": "simple-confusing-5",
+      "group": "simple",
+      "label": "confusing",
+      "explanation": "It's going to be a dry season. We won't get good rain this year.",
+      "why": "The direction is right, but the 3 in 10 chance of a wetter season is gone. It turns a likely result into a promise.",
+      "likely_misreading": "drier, but too certain"
+    },
+    {
+      "id": "simple-confusing-6",
+      "group": "simple",
+      "label": "confusing",
+      "explanation": "It could go either way. We might get more rain, we might get less. Nobody really knows.",
+      "why": "Honest about doubt, but it hides that drier is more likely. It makes 7 in 10 sound like a coin flip.",
+      "likely_misreading": "unsure"
+    },
+    {
+      "id": "real-clear-1",
+      "group": "realistic",
+      "label": "clear",
+      "explanation": "More likely dry than wet this season, but no promises.",
+      "why": "Very short, but has both the direction and the doubt. Shows that clear does not have to mean long.",
+      "based_on": "Our own wording, not from a source"
+    },
+    {
+      "id": "real-clear-2",
+      "group": "realistic",
+      "label": "clear",
+      "explanation": "You may have heard thirty percent on the radio. That doesn't mean thirty percent more rain. It means that out of ten seasons like this one, only about three would be wetter than usual, and the other seven would be drier. So drier is the better bet, but it's not a sure thing.",
+      "why": "Corrects a known misreading before it happens.",
+      "based_on": "Coventry & Dalgleish 2014 (73 Australian farmers), abstract: the 30% was read as an amount of rain"
+    },
+    {
+      "id": "real-clear-3",
+      "group": "realistic",
+      "label": "clear",
+      "explanation": "Think back over the seasons you've farmed. About half had more rain than the middle one, and half had less. This time the odds lean towards the half with less rain, about seven chances in ten. It could still surprise us.",
+      "why": "Explains the forecast through seasons the farmer remembers.",
+      "based_on": "Hansen et al. 2022 review: describes workshops that start from farmers' memories of past seasons (from a search summary, not read in full)"
+    },
+    {
+      "id": "real-clear-4",
+      "group": "realistic",
+      "label": "clear",
+      "explanation": "This forecast is for the whole district, so your own hillside may be a little different. But across the district, less rain than usual is more likely than more rain. It's not guaranteed.",
+      "why": "Admits the local limit without losing the main message.",
+      "based_on": "Alliance Bioversity/CIAT blog, Aug 2026: farmers in Kisumu, Kenya said forecasts are too broad for their ward (reported, not measured)"
+    },
+    {
+      "id": "real-clear-5",
+      "group": "realistic",
+      "label": "clear",
+      "explanation": "Less rain than usual is the more likely thing this season, so it makes sense to get your mulch down early. But don't give up on the season. There's still about a three in ten chance it turns out wetter.",
+      "why": "Links the forecast to an action and keeps the doubt.",
+      "based_on": "Alliance Bioversity/CIAT blog, Aug 2026: farmers want to know what a forecast means for action (reported, not measured)"
+    },
+    {
+      "id": "real-clear-6",
+      "group": "realistic",
+      "label": "clear",
+      "explanation": "Good morning Grace, how are the children? I was at the co-op meeting yesterday and we talked about the rains. Nobody can say for certain, you know how it is. But the forecast leans dry. If I were you I'd plan for less rain than usual, and be glad if it turns out better.",
+      "why": "Sounds like real conversation, with the message in the middle of small talk.",
+      "based_on": "Our own wording, not from a source"
+    },
+    {
+      "id": "real-confusing-1",
+      "group": "realistic",
+      "label": "confusing",
+      "explanation": "In the next three months, the probability of exceeding median rainfall is 30%.",
+      "why": "The wording tested with real farmers. Correct, but 29% of them took it to mean a wetter season and only 56% read it correctly.",
+      "likely_misreading": "wetter",
+      "based_on": "Coventry & Dalgleish 2014 (73 Australian farmers), abstract"
+    },
+    {
+      "id": "real-confusing-2",
+      "group": "realistic",
+      "label": "confusing",
+      "explanation": "The forecast says thirty percent of our area will get more rain than usual this season. So some farms will be lucky with the rain and some won't. We'll have to see who gets it.",
+      "why": "Turns a chance into a share of land.",
+      "likely_misreading": "unsure",
+      "based_on": "Hansen et al. 2022 review: says some national weather services read the probabilities as a share of land area. Gigerenzer et al. 2005 found a similar reading among city residents in Europe"
+    },
+    {
+      "id": "real-confusing-3",
+      "group": "realistic",
+      "label": "confusing",
+      "explanation": "The rains should be about normal this season, maybe a little under. Nothing out of the ordinary, so carry on as you usually do.",
+      "why": "Hides the lean towards drier behind the word normal.",
+      "likely_misreading": "normal",
+      "based_on": "Hansen et al. 2022 review: farmers in Namibia and Zimbabwe understood 'normal' differently from forecasters"
+    },
+    {
+      "id": "real-confusing-4",
+      "group": "realistic",
+      "label": "confusing",
+      "explanation": "They've given us the forecast, but it's for the whole region, and you know how different it is from one hill to the next. Some places will get more, some will get less. I can't really tell you what it means for you here.",
+      "why": "The local limit swallows the message, so no direction is left.",
+      "likely_misreading": "unsure",
+      "based_on": "Alliance Bioversity/CIAT blog, Aug 2026: farmers in Kisumu, Kenya said forecasts are too broad for their ward (reported, not measured)"
+    },
+    {
+      "id": "real-confusing-5",
+      "group": "realistic",
+      "label": "confusing",
+      "explanation": "I've just come from the meeting with the weather people, and it's settled. This season will be dry. Don't spend money on extra seedlings, because the rain is not coming. Tell your neighbours too, so nobody is caught out.",
+      "why": "Drops the chance completely, and asks her to pass it on.",
+      "likely_misreading": "drier, but too certain",
+      "based_on": "Hansen et al. 2022 review: says weather services often reduce the chances to one definite statement before it reaches rural people"
+    },
+    {
+      "id": "real-confusing-6",
+      "group": "realistic",
+      "label": "confusing",
+      "explanation": "There's some good news from the forecast. They're talking about more rain than usual this season, thirty percent they said. We could all do with a good wet year after the last one, couldn't we?",
+      "why": "Starts with the hopeful side, so the less likely result sounds like the forecast.",
+      "likely_misreading": "wetter",
+      "based_on": "Coventry & Dalgleish 2014 (73 Australian farmers), abstract: suggests 'above median rainfall' sounds positive and that this led to errors"
+    },
+    {
+      "id": "field-clear-1",
+      "group": "field",
+      "label": "clear",
+      "explanation": "You'll hear on the radio that the country will have a normal season. That's the whole country added together. For our district, less rain than usual is more likely than more. It's not certain, but plan with that in mind.",
+      "why": "Separates the national headline from the local forecast.",
+      "based_on": "Down To Earth, April 2015 (opinion, Gopal Naik): a 'normal' monsoon is a whole-season forecast and says nothing about where or when rain falls"
+    },
+    {
+      "id": "field-clear-2",
+      "group": "field",
+      "label": "clear",
+      "explanation": "We've had some early showers, but don't go by those. They don't tell you how the season will be. For the season itself, drier than usual is more likely, about seven chances in ten.",
+      "why": "Stops early rain from being taken as a sign of the season.",
+      "based_on": "Reports on Marathwada, 2017 (search summary, not read in full): farmers were not clearly told that early June rain was pre-monsoon rain"
+    },
+    {
+      "id": "field-clear-3",
+      "group": "field",
+      "label": "clear",
+      "explanation": "This is a forecast, not a promise. Seven times out of ten, a season like this ends up drier than usual. Three times out of ten it doesn't. So don't put all your money into one planting.",
+      "why": "Says plainly that a forecast can miss.",
+      "based_on": "The Quint/PTI, July 2017: farmers in Beed, Maharashtra said they sowed early after being told to expect ample June rain, then lost the crop (their account)"
+    },
+    {
+      "id": "field-clear-4",
+      "group": "field",
+      "label": "clear",
+      "explanation": "This is about the whole season, not this week. Over the season we'll probably get less rain than usual. You can still have some days of heavy rain, and the season could still surprise us.",
+      "why": "Makes clear which period the forecast covers.",
+      "based_on": "COSA, November 2026, on the Helios pilot: co-op leaders needed help with forecast horizons"
+    },
+    {
+      "id": "field-clear-5",
+      "group": "field",
+      "label": "clear",
+      "explanation": "I checked the forecast for our own area this time, not the big region. It says we're likely to have less rain than usual here. It can be wrong, but that's the way it's leaning.",
+      "why": "Makes clear which place the forecast covers.",
+      "based_on": "COSA, November 2026, on the Helios pilot: co-op leaders needed help with choosing the right locations"
+    },
+    {
+      "id": "field-clear-6",
+      "group": "field",
+      "label": "clear",
+      "explanation": "It'll most likely be a dry one, so go easy on the extra seedlings.",
+      "why": "Subtle: only 'most likely' carries the doubt.",
+      "based_on": "Our own wording, suggested by the second model's review"
+    },
+    {
+      "id": "field-confusing-1",
+      "group": "field",
+      "label": "confusing",
+      "explanation": "The radio says the country is going to have a normal season for rain. So I wouldn't worry too much about it this year.",
+      "why": "Uses a national headline in place of the local forecast.",
+      "likely_misreading": "normal",
+      "based_on": "Down To Earth, April 2015 (opinion, Gopal Naik): a 'normal' monsoon is a whole-season forecast and says nothing about where or when rain falls"
+    },
+    {
+      "id": "field-confusing-2",
+      "group": "field",
+      "label": "confusing",
+      "explanation": "The weather people are expecting good rains early in the season. Get your planting done before everybody else and you'll be ahead.",
+      "why": "Passes on a hopeful message as if it were settled. This is wrong for our forecast.",
+      "likely_misreading": "wetter",
+      "based_on": "The Quint/PTI, July 2017: farmers in Beed, Maharashtra said they sowed early after being told to expect ample June rain, then lost the crop (their account)"
+    },
+    {
+      "id": "field-confusing-3",
+      "group": "field",
+      "label": "confusing",
+      "explanation": "The forecast did say something about it being drier. But look, it has already rained twice this week, so the season has started well. You can see for yourself.",
+      "why": "Subtle: mentions drier, then lets early showers cancel it.",
+      "likely_misreading": "wetter or unsure",
+      "based_on": "Reports on Marathwada, 2017 (search summary, not read in full): farmers were not clearly told that early June rain was pre-monsoon rain"
+    },
+    {
+      "id": "field-confusing-4",
+      "group": "field",
+      "label": "confusing",
+      "explanation": "It says less rain than usual, but I'm not sure if that was for this month or for the whole season. The page didn't make it clear. Let me ask, and I'll tell you next time.",
+      "why": "Subtle: the direction is there, but not the period it covers.",
+      "likely_misreading": "unsure",
+      "based_on": "COSA, November 2026, on the Helios pilot: co-op leaders needed help with forecast horizons"
+    },
+    {
+      "id": "field-confusing-5",
+      "group": "field",
+      "label": "confusing",
+      "explanation": "I looked it up for you. One place on the map said drier and the next one said wetter, and I don't know which of them is ours. So take it as you like.",
+      "why": "The advisor could not find the right location.",
+      "likely_misreading": "unsure",
+      "based_on": "COSA, November 2026, on the Helios pilot: co-op leaders needed help with choosing the right locations"
+    },
+    {
+      "id": "field-confusing-6",
+      "group": "field",
+      "label": "confusing",
+      "explanation": "The dashboard is showing a negative rainfall anomaly for the season, with seventy percent confidence.",
+      "why": "Correct in spirit, but in platform language.",
+      "likely_misreading": "unsure",
+      "based_on": "COSA, November 2026, on the Helios pilot: co-op leaders needed help with interpreting forecasts and uncertainty"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "term": "30% chance",
+    "pattern": "\\d+ ?(?:%|percent) (?:chance|probability)",
+    "meaning": "How often something happens, not how much. Out of 10 seasons like this one, it happens in about 3.",
+    "say_instead": "About 3 seasons out of 10 like this one turn out wetter. The other 7 turn out drier.",
+    "watch_out": "People may hear 30% more rain, or rain on 30% of the land."
+  },
+  {
+    "term": "probability",
+    "pattern": "probability|probabilities",
+    "meaning": "The chance that something happens.",
+    "say_instead": "How likely it is.",
+    "watch_out": "It is not a promise. Something unlikely can still happen."
+  },
+  {
+    "term": "median",
+    "pattern": "median",
+    "meaning": "The middle season. Line up past seasons from driest to wettest: half had less rain than the middle one, and half had more.",
+    "say_instead": "A usual season.",
+    "watch_out": "Above the median only means more rain than the middle season. It does not mean good rain."
+  },
+  {
+    "term": "normal",
+    "pattern": "(?:above|below|near|about)[- ]normal|normal (?:season|rain|rainfall|monsoon)",
+    "meaning": "Close to what past seasons were like, measured over many years.",
+    "say_instead": "About as much rain as in most years here.",
+    "watch_out": "People may think of last year, or of a good year. A normal season can also have dry weeks."
+  },
+  {
+    "term": "exceedance",
+    "pattern": "exceed|exceeds|exceeding|exceedance",
+    "meaning": "Going above a certain amount.",
+    "say_instead": "Getting more than that.",
+    "watch_out": "It only tells you about the side with more rain. Always say the other side too."
+  },
+  {
+    "term": "anomaly",
+    "pattern": "anomaly|anomalies",
+    "meaning": "How far a season is from usual. Negative means less rain than usual. Positive means more.",
+    "say_instead": "Less rain than usual, or more rain than usual.",
+    "watch_out": "It does not mean that something strange has happened."
+  },
+  {
+    "term": "confidence",
+    "pattern": "confidence",
+    "meaning": "How sure the forecast is. Check how your forecast service defines it.",
+    "say_instead": "It is likely, but not certain.",
+    "watch_out": "Even high confidence is not a promise."
+  }
+]

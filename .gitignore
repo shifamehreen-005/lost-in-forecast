@@ -1,0 +1,27 @@
+# Only what is named here goes online. Everything else in this folder is private.
+/*
+!/.gitignore
+!/README.md
+!/render.yaml
+!/docs/
+!/grace/
+!/forecast-valley/
+
+# Keys, and things made while running
+.env
+.env.*
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Other organisations' reports, and results that repeat their text. docs/test-results.md links to the originals.
+/grace/test_reports/
+/forecast-valley/reports/
+/grace/results/*
+# Grace's saved answers, which the lessons show
+!/grace/results/step2-20261229-171258.json
+
+# Working notes. docs/ has the short versions.
+/grace/DECISIONS.md
+/grace/RESEARCH.md

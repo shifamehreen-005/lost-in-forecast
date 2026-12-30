@@ -1,0 +1,14 @@
+{
+  "id": "rain-30-above-median",
+  "source": "Sample forecast written for this demo. Not Helios data.",
+  "forecast_text": "There is a 30% chance of getting more rain than the median this season.",
+  "answer_key": {
+    "plain_meaning": "A drier season than usual is more likely (about 7 in 10), but it is not certain.",
+    "expects": "drier",
+    "how_sure": "likely"
+  },
+  "allowed_values": {
+    "expects": ["wetter", "drier", "normal", "unsure"],
+    "how_sure": ["certain", "likely", "unsure"]
+  }
+}

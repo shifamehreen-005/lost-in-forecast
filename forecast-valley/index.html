@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Explain it to Grace</title>
+<meta name="description" content="Practise explaining a rain forecast to Grace, a coffee farmer, and see what she understood.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body class="simple">
+<canvas id="scene" role="img" aria-label="A 3D coffee farm where Grace the farmer talks with a co-op advisor"></canvas>
+<div id="over">
+  <span class="tag" id="tagGrace">Grace, farmer</span>
+  <span class="tag" id="tagAdvisor">You, advisor</span>
+  <span class="tag" id="tagCoach">Coach</span>
+  <div class="bubble" id="says" role="status"></div>
+  <b class="mark" id="la"></b><b class="mark" id="lb"></b><b class="mark" id="lc"></b>
+</div>
+
+<header>
+  <strong>Explain it to Grace</strong>
+  <nav aria-label="Modes" class="switch">
+    <button type="button" id="modeAbout">About</button>
+    <button type="button" id="modeReport">Report</button>
+    <button type="button" id="modePractice">Practise</button>
+    <button type="button" id="modeLearn">Learn</button>
+  </nav>
+  <div class="switch testsSwitch"><button type="button" id="openTests" aria-pressed="false">Tests</button></div>
+  <button type="button" id="keyButton" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5" cy="11" r="3.2"/><path d="M7.300 8.700 13.500 2.500M10.800 5.200l2.200 2.200"/></svg><span>Add your key</span></button>
+  <div class="views" role="group" aria-labelledby="viewLabel">
+    <span id="viewLabel">View</span>
+    <div class="track">
+      <button type="button" id="viewSimple" title="Flat pictures and words"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5v-5M8 13.5v-11M13.5 13.5v-8"/></svg><span>Simple</span></button>
+      <button type="button" id="view3d" title="The same lesson in a 3D scene"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.8v6.4L8 14.5 2 11.2V4.8zM2 4.8l6 3.3 6-3.3M8 8.1v6.4"/></svg><span>3D</span></button>
+    </div>
+  </div>
+</header>
+
+<div id="page">
+  <aside id="side" aria-label="Lessons"></aside>
+  <section id="flat" aria-label="Picture">
+    <div id="talk"></div>
+    <div id="picture"></div>
+  </section>
+
+  <main id="panel">
+    <section id="practice" aria-label="Chat with Grace">
+      <div id="thread" role="log" aria-live="polite" tabindex="0" aria-label="Messages"></div>
+      <form id="tell">
+        <div class="chips">
+          <button type="button" id="showForecast">Show me the forecast</button>
+          <button type="button" id="showExample">Show me how to start</button>
+          <button type="button" id="replay" hidden>Watch again</button>
+          <button type="button" id="newChat" hidden>Start over</button>
+        </div>
+        <div class="composer">
+          <textarea id="words" rows="1" maxlength="600" aria-label="Explain the forecast to Grace" placeholder="Tell Grace"></textarea>
+          <button type="button" id="mic" hidden aria-pressed="false" aria-label="Speak" title="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>
+          <button type="button" id="sound" aria-pressed="false" aria-label="Read answers aloud" title="Read answers aloud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg></button>
+          <button type="submit" id="send" aria-label="Send to Grace" title="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+        <p class="error" id="tellError" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="learn" hidden>
+      <nav id="lessons" aria-label="Lessons"></nav>
+      <h1 tabindex="-1" id="lessonTitle"></h1>
+      <p id="lessonText"></p>
+      <blockquote id="said" class="say" hidden></blockquote>
+      <div id="controls"></div>
+      <p id="lessonNote" class="note" role="status"></p>
+      <details id="truth"><summary>How true is this picture?</summary><p id="truthText"></p></details>
+      <button type="button" class="main" id="ready">Next</button>
+      <form id="ask">
+        <label for="question">Ask the coach anything about this forecast</label>
+        <div class="row"><input id="question" maxlength="600" autocomplete="off" placeholder="If it rains a lot, was it wrong?"><button type="submit" class="soft" id="askSend">Ask</button></div>
+        <p id="reply" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <section id="about" aria-labelledby="aboutTitle"><div class="aboutTop"><h2 id="aboutTitle" class="offscreen">About</h2><button type="button" class="soft" id="tech">See the tech</button></div><div id="aboutBody"></div></section>
+  <aside id="tests" aria-label="Tests" hidden></aside>
+  <section id="report" aria-labelledby="reportTitle">
+    <div id="reportMain">
+      <div class="reportTop"><h1 id="reportTitle" tabindex="-1">Your report</h1><button type="button" class="link" id="changeReport" hidden>Change</button></div>
+      <div id="reportBody" tabindex="-1"></div>
+    </div>
+  </section>
+</div>
+<dialog id="keyBox" aria-labelledby="keyTitle">
+  <form id="keyForm" novalidate>
+    <h2 id="keyTitle">Use your Claude API key</h2>
+    <p>Grace, the coach and the report reader run on <b>Claude Opus 5.6</b>. What you use is billed to your Claude account. One practice try costs about 1 to 3 US cents. Reading a report costs about 15 to 50.</p>
+    <label for="keyInput">Your key</label>
+    <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-api…" aria-describedby="keyError keySafe">
+    <p class="error" id="keyError" role="alert"></p>
+    <p class="fine" id="keySafe">Your key stays in this browser tab until you close it. It passes through this site's server to reach Claude, and is never saved there.</p>
+    <div class="keyRow"><button type="submit" class="main" id="keySave">Save key</button><button type="button" class="soft" id="keyClose">Close</button><button type="button" class="link" id="keyRemove" hidden>Remove key</button><a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a></div>
+  </form>
+</dialog>
+<noscript>This page needs JavaScript to run.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

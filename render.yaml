@@ -1,0 +1,15 @@
+# Render reads this file to set up the live site. There is no API key here: each visitor brings their own.
+services:
+  - type: web
+    name: lost-in-forecast
+    runtime: python
+    plan: free
+    buildCommand: pip install uv && uv sync --project grace --frozen --no-dev
+    startCommand: uv run --project grace --no-sync python forecast-valley/server.py
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: PUBLIC
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.13.5"
