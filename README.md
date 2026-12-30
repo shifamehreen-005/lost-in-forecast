@@ -60,7 +60,7 @@ flowchart TD
 
 Blue boxes are Claude. The yellow one is ordinary code, so the same answer always gets the same verdict.
 
-This is the path for the short example and for a region's rain forecast. A report's main points can be about anything, from floods to planting, so there Claude decides whether Grace understood, and the coach's suggestion is only checked for new numbers.
+This is the path for the short example and for a region's rain forecast. A report's main points can be about anything, from floods to planting, so there Claude decides whether Grace understood, and the coach's suggestion is only checked for new numbers and the right place.
 
 [How it works, and why](docs/how-it-works.md) explains each choice.
 
@@ -68,15 +68,44 @@ This is the path for the short example and for a region's rain forecast. A repor
 
 The [live site](https://lost-in-forecast.onrender.com) needs your own Claude API key. Click **Add your key** at the top of the page. It uses **Claude Opus 5.6** (`claude-opus-5-6`), billed to your account: about 1 to 3 US cents for a practice try, and about 15 to 50 cents to read a report. The key is never saved. It is deleted when you close or reload the tab, after 30 minutes without use, or when you press **Delete key**. You can look around and take the lessons without one.
 
-To run it on your own computer, install [uv](https://docs.astral.sh/uv/), then:
+If the site is down, or you want to look inside, you can [run it on your own computer](#run-it-on-your-own-computer).
 
-```bash
-git clone https://github.com/shifamehreen-005/lost-in-forecast.git
-cd lost-in-forecast
-uv run --project grace python forecast-valley/server.py
+## Run it on your own computer
+
+You need [Git](https://git-scm.com/downloads), [uv](https://docs.astral.sh/uv/getting-started/installation/) and a [Claude API key](https://platform.claude.com/settings/keys). uv gets the right version of Python and everything else. We tested these steps on a Mac. The commands should be the same on Windows and Linux.
+
+1. Download the code:
+
+   ```bash
+   git clone https://github.com/shifamehreen-005/lost-in-forecast.git
+   cd lost-in-forecast
+   ```
+
+2. Start the site. The first time takes about a minute:
+
+   ```bash
+   uv run --project grace python forecast-valley/server.py
+   ```
+
+3. Open http://localhost:8792 and click **Add your key**. The lessons work without one.
+
+4. Check that it works: open **Practise** and tell Grace "We will get 30% more rain this season." She should expect a wetter season, and the coach should say what went wrong.
+
+Press Ctrl+C in the terminal to stop it.
+
+To avoid pasting your key each time, create a file called `.env` in the `grace` folder with this line, then start the site again. Git ignores this file, so the key stays on your computer.
+
+```
+ANTHROPIC_API_KEY=your-key
 ```
 
-Open http://localhost:8792 and add your key there, or save it as `ANTHROPIC_API_KEY=...` in `grace/.env`, which git ignores.
+If port 8792 is busy, start it on another one. On Mac and Linux:
+
+```bash
+PORT=8800 uv run --project grace python forecast-valley/server.py
+```
+
+To check the code without a key, [run the tests](#run-the-tests).
 
 ## How I built it
 
@@ -142,3 +171,7 @@ The second needs Node and Google Chrome. [Test results](docs/test-results.md) go
 - Text in photos and scans can't be checked word for word, so it is always marked "check". If a map shows zones only by colour, the advisor has to find theirs.
 - Reading a report takes from about 10 seconds to 2 minutes.
 - It is made for computer screens, in English.
+
+## What comes next
+
+The first step is for a person to check the answers, and the second is to try it with a few co-op advisors. [Next steps](docs/next-steps.md) has the full list, what to do when something fails, and what must be in place before real farmers depend on it.

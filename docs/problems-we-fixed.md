@@ -18,7 +18,7 @@ The first two got past the tests because the answers were wrong too. That is why
 | What went wrong | How we found it | What we changed | Checked by |
 |---|---|---|---|
 | An advisor could say "it will rain every single day" and still pass, because Grace expected the right season | Reading her replies | A separate fact check compares the advisor's words with the forecast | [try_practice.py](../grace/try_practice.py), `false-every-day` |
-| "The usual rain, or less" was marked as not understood. Grace said it back correctly, but her form allows one season, so she often ticked "unsure" | Asking why 2 of 127 tries failed, then repeating the sentence | She picks the first one named. It then passed 40 of 40 | [try_practice.py](../grace/try_practice.py), SARCOF-33 Zone 6 |
+| "The usual rain, or more" was sometimes marked as not understood. Grace said it back correctly, but her form allows one season, so she often ticked "unsure" | Asking why 2 of 127 tries failed, then repeating the sentence | She picks the first one named. It then passed 40 of 40 | [try_practice.py](../grace/try_practice.py), Turkana and Kabale, and Zone 6 for "or less" |
 | Repeating a report's own words was marked wrong if the report also printed percentages | Malawi's outlook | The report's words count as right, as long as they fit its numbers | [test_reader.py](../grace/test_reader.py), `against_the_percentages` |
 
 ## Problems on the website

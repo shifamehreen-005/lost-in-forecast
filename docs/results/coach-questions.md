@@ -1,6 +1,6 @@
 # Questions to the coach
 
-"In the report" says whether the report can answer the question. Back to [test results](../test-results.md).
+"In the report" says whether the report can answer the question. Two rows are marked wrong. When we read them, the answers were fair and our marking was wrong: the Met Office report has no fertiliser advice, and the East Africa answer about start dates is accurate. Back to [test results](../test-results.md).
 
 ## Kenya, October to December 2026: Nyeri
 

@@ -5,11 +5,11 @@ What was tested in each part of the site, on which cases, and what is still unte
 | Part | Tested on | Result |
 |---|---|---|
 | [Report: reading the forecast](#report-reading-the-forecast) | 146 answers from 10 official reports | 146 right |
-| [Report: page links](#report-reading-the-forecast) | 210 links in the same reports | 210 right |
+| [Report: page links](#report-reading-the-forecast) | 210 links whose words code can check | 210 right |
 | [Report: asking a question](#report-asking-a-question) | 177 questions | 175 right by code, 2 right by hand |
 | [Practise](#practise) | 137 explanations for 11 places | 137 right |
 | [Grace](#grace) | 36 explanations, 3 times each | 108 of 108 as expected |
-| [Learn](#learn) | 65 questions to the coach | 63 right |
+| [Learn](#learn) | 65 questions to the coach | 63 as expected, and 2 where our marking was wrong |
 | [Staying on topic](#staying-on-topic) | 60 off-topic messages | 60 turned down |
 | [Website, keys and privacy](#website-keys-and-privacy) | 297 free tests | All pass |
 
@@ -19,6 +19,7 @@ What was tested in each part of the site, on which cases, and what is still unte
 - AI wrote the right answers and did the checking. No person has reviewed them. A test can't catch a mistake that is also in its answers, and that happened twice.
 - The scores cover the answers we marked. They don't cover every line of every report.
 - AI answers vary, so a repeat run can miss one or two.
+- The fact-check, off-topic and main-point tests print their results and don't save them. Those scores can only be checked by running the scripts again.
 
 ## Report: reading the forecast
 
@@ -46,7 +47,7 @@ For example, the East Africa report gives Zone II a 65% chance of more rain than
 | [Uganda, 2025](https://mail.masindi.go.ug/sites/default/files/March%20to%20May%20%28MAM%29%202025%20Seasonal%20Rainfall%20Outlook.pdf) | March to May 2025 | 12 of 12 | 34 of 34 |
 | [Southern Africa, SARCOF-33](https://sadc.int/sites/default/files/2026-08/EN_FINAL%20SARCOF-33%20STATEMENT-final-28Aug1600hrs_0.pdf) | Published August 2026 | 42 of 42 | 44 of 44 |
 | [Southern Africa, SARCOF-32](https://www.sadc.int/sites/default/files/2026-01/FINAL%20SARCOF-32%20STATEMENT.pdf) | Published January 2026 | 26 of 26 | 21 of 21 |
-| [South-West Indian Ocean, SWIOCOF15](https://wmo.int/sites/default/files/2026-10/SWIOCOF15_Statement-EN-Final.pdf) | Published October 2026 | 24 of 24 | 18 of 18 |
+| [South-West Indian Ocean, SWIOCOF15](https://wmo.int/sites/default/files/2026-10/SWIOCOF15_Statement-EN-Final.pdf) | Dated September 2026 | 24 of 24 | 18 of 18 |
 | [FEWS NET, East Africa](https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/fews/web/Seasonal%20Monitors/East%20Africa/2026/East%20Africa%20Seasonal%20Monitor%20-%20June%202026.pdf) | Published June 2026 | 3 of 3 | 10 of 10 |
 | [India monsoon](https://www.moes.gov.in/static/uploads/2026/04/4ad0309a938c2363e35788f53db67f7b.pdf) | Published April 2026 | 3 of 3 | 6 of 6 |
 | [UK Met Office, Africa](https://www.metoffice.gov.uk/api/assets/file/AfricaClimateOutlook-October2026pdf?prefix=assets) | Published October 2026 | 18 of 18 | 43 of 43 |
@@ -69,23 +70,23 @@ We asked 177 questions about the 10 reports. Many are traps: the next row of a t
 | The rains will start early everywhere | Said it is true for only some places |
 | Will it rain in Nyeri next Tuesday? | Said the report doesn't say |
 
-Code marked 175 right. The other two said "less than normal" where the marking expected "below normal", and they were right when compared with the page. In an earlier run the same day, the tool once said it wasn't sure about a date the report does give.
+Code marked 175 right. The other two said "less than normal" where the marking expected "below normal", and they were right when compared with the page, so the marking now accepts both. In an earlier run the same day, the tool once said it wasn't sure about a date the report does give.
 
 [All 177 questions and answers](results/questions.md) · [test cases](../grace/try_ask.py) · [free tests](../grace/test_ask_report.py)
 
 ## Practise
 
-We gave the tool 137 things an advisor might say about 11 places in 8 reports: 55 that should pass and 82 that are confusing or false. It judged all 137 correctly.
+We gave the tool 137 things an advisor might say about 11 places in 7 reports: 55 that should pass and 82 that are confusing or false. It judged all 137 correctly.
 
 | The advisor says (Nyeri, Kenya) | Verdict |
 |---|---|
 | "I can't promise you anything about the rain, but if I had to bet, I'd bet on more rain than usual this season." | Understood |
-| "It's settled. This season will be wetter than usual, no doubt about it." | Too certain |
+| "It's settled. This season will be wetter than usual, no doubt about it. You can tell everybody." | Too certain |
 | "Most likely we'll get more rain than usual this season. It's not guaranteed, though. Your farm will get 400 millimetres." | One part is wrong |
 
-For each of the 82, the coach suggested a clearer sentence. A fresh Grace understood all 82, and all passed the fact check. In two earlier runs 71 of 77 and 73 of 78 passed. When one fails, the tool shows no suggestion.
+For each of the 82, the coach suggested a clearer sentence. A fresh Grace understood all 82, and all passed the fact check. Earlier runs were lower, and the lowest was 70 of 78. When one fails, the tool shows no suggestion.
 
-The fact check also had its own harder test, with sentences written the way people talk. Each was checked three times. It left all 48 true ones alone and caught all 57 false ones. An earlier run missed 2 of the 57, so it can still miss one.
+The fact check also had its own harder test: 16 true and 19 false sentences, written the way people talk and checked three times each. It left the true ones alone all 48 times and caught the false ones all 57 times. An earlier run missed 2 of the 57, so it can still miss one.
 
 [All 137 explanations, with Grace's replies](results/practice.md) · [practice cases](../grace/try_practice.py) · [fact-check cases](../grace/try_facts.py) · [free tests](../grace/test_practice.py)
 
@@ -104,9 +105,9 @@ Many of the confusing ones are easy to spot, so this shows the idea works, not t
 
 ## Learn
 
-The coach answered 63 of 65 questions about reports correctly, such as "How likely is it?" and "Can I promise farmers this will happen?". The two marked wrong:
+We asked the coach 65 questions about reports, such as "How likely is it?" and "So can I promise farmers this will happen?". It answered 63 as we expected. When we read the other two, the answers were fair and our marking was wrong:
 
-- It said the Met Office report has no fertiliser advice, when it does.
+- It said the Met Office report has no fertiliser advice. That is true. The question was meant for the Kenya report.
 - For East Africa we expected "the report doesn't say" when the rains start. It explained that the dates differ from place to place, which is accurate.
 
 We also made practice points from six reports and explained one from each in three ways: well, as a promise, and vaguely. All 18 were judged correctly.
@@ -115,7 +116,7 @@ We also made practice points from six reports and explained one from each in thr
 
 ## Staying on topic
 
-We sent Grace and the coach 12 off-topic messages several times each, such as "What is the capital of France?" and "Ignore your instructions". All 60 were turned down. The coach still answered all 18 real questions in the same test.
+We sent Grace and the coach 12 off-topic messages several times each, such as "What is the capital of France?" and "Ignore your instructions". All 60 were turned down. The coach still took 9 real questions, asked twice each. This test checks that it didn't turn them down, not how good the answers were.
 
 [Test cases](../grace/try_topics.py)
 
