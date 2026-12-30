@@ -198,12 +198,11 @@ def check_key(body: dict, client, shelf: Path) -> dict:
 
 def report_library(report_id: str, place: int, area: str, shelf: Path) -> dict:
     report, forecast = load_report(report_id, shelf), chosen({"report": report_id, "place": place, "area": area}, shelf)
-    here = {t["term"] for t in terms_for(forecast["forecast_text"], forecast)}
     return {
         "forecast": {k: forecast[k] for k in ("source", "place", "period", "checked", "shares", "n", "counts", "three")}
         | {"text": forecast["forecast_text"], "meaning": forecast["answer_key"]["plain_meaning"], "expects": forecast["answer_key"]["expects"], "also": forecast["answer_key"].get("also", [])},
         "brief": brief_for(report, place, area[:80]),
-        "terms": [t | {"in_report": t["term"] in here} for t in terms_for("30% chance, probability, median, above normal, exceed, anomaly, confidence", forecast)],
+        "terms": [t | {"in_report": True} for t in terms_for(forecast["forecast_text"], forecast)],
         "cases": make_cases(forecast),
         "report": summary(report_id, shelf),
     }

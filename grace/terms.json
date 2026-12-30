@@ -22,10 +22,17 @@
   },
   {
     "term": "normal",
-    "pattern": "(?:above|below|near|about)[- ]normal|normal (?:season|rain|rainfall|monsoon)",
+    "pattern": "(?:above|below|near|about)[- ]normal|than normal|normal (?:season|rain|rainfall|monsoon)",
     "meaning": "Close to what past seasons were like, measured over many years.",
     "say_instead": "About as much rain as in most years here.",
     "watch_out": "People may think of last year, or of a good year. A normal season can also have dry weeks."
+  },
+  {
+    "term": "average",
+    "pattern": "(?:above|below|near|about)[- ]average|than average|average (?:season|rain|rainfall)",
+    "meaning": "The usual amount, worked out from many past years.",
+    "say_instead": "About as much rain as in most years here.",
+    "watch_out": "People may think of last year, or of a good year. An average season can also have dry weeks."
   },
   {
     "term": "exceedance",
@@ -47,5 +54,40 @@
     "meaning": "How sure the forecast is. Check how your forecast service defines it.",
     "say_instead": "It is likely, but not certain.",
     "watch_out": "Even high confidence is not a promise."
+  },
+  {
+    "term": "El Niño",
+    "pattern": "El Ni[nñ]o",
+    "meaning": "Unusually warm water in the Pacific Ocean. It changes the rain in many parts of the world.",
+    "say_instead": "The sea far away is warmer than usual, and that can change our rain.",
+    "watch_out": "It does not bring the same weather everywhere, so say what the report expects for your area."
+  },
+  {
+    "term": "La Niña",
+    "pattern": "La Ni[nñ]a",
+    "meaning": "Unusually cool water in the Pacific Ocean. It changes the rain in many parts of the world.",
+    "say_instead": "The sea far away is cooler than usual, and that can change our rain.",
+    "watch_out": "It does not bring the same weather everywhere, so say what the report expects for your area."
+  },
+  {
+    "term": "onset",
+    "pattern": "onset",
+    "meaning": "When the rainy season starts.",
+    "say_instead": "When the rains start.",
+    "watch_out": "One early shower may not be the real start of the season."
+  },
+  {
+    "term": "cessation",
+    "pattern": "cessation",
+    "meaning": "When the rainy season ends.",
+    "say_instead": "When the rains end.",
+    "watch_out": "A dry week in the middle of the season is not the end of it."
+  },
+  {
+    "term": "suppress",
+    "pattern": "suppress(?:es|ed|ing)?",
+    "meaning": "To make smaller. Suppressed rain means less rain.",
+    "say_instead": "Less rain.",
+    "watch_out": "It does not mean no rain at all."
   }
 ]

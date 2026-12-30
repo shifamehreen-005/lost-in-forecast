@@ -37,3 +37,12 @@ def test_every_term_is_complete():
 def test_what_we_tell_advisors_to_say_has_no_technical_words():
     for t in TERMS:
         assert find_terms(t["say_instead"]) == [], t["term"]
+
+
+def test_finds_the_words_real_reports_use():
+    # Sentences like these are in the Kenya, Met Office and FEWS NET reports. None had an explanation before.
+    assert names("Above-average rainfall is expected in Nyeri.") == ["average"]
+    assert names("near- to above-average rainfall is expected") == ["average"]
+    assert names("Likely to be drier than normal in the south") == ["normal"]
+    assert names("El Niño conditions may delay the onset of seasonal rains and suppress rainfall") == ["El Niño", "onset", "suppress"]
+    assert names("Plant a bit more than you did last year.") == []

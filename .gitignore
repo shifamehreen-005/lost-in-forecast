@@ -25,3 +25,6 @@ __pycache__/
 # Working notes. docs/ has the short versions.
 /grace/DECISIONS.md
 /grace/RESEARCH.md
+
+# Holds pages copied from other people's reports
+grace/review.html
