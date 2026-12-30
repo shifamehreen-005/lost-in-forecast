@@ -9,6 +9,8 @@ import json
 import re
 import sys
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
@@ -93,11 +95,14 @@ def test_a_key_in_an_address_or_a_crash_is_not_logged(ask, monkeypatch, capfd):
     assert KEY not in seen and "RuntimeError" in seen and "(unknown address)" in seen
 
 
-@pytest.mark.parametrize("path, body", [("/api/ask", {"question": f"my key is {KEY}"}), ("/api/explain", {"explanation": KEY}),
+@pytest.mark.parametrize("path, body", [("/api/ask", {"question": f"my key is {KEY}"}), ("/api/explain", {"explanation": KEY}), ("/api/question", {"question": KEY}), ("/api/say", {"explanation": KEY}),
+                                        ("/api/open", {"kind": "text/plain", "data": base64.b64encode(f"Rain. {KEY}".encode()).decode()}),
                                         ("/api/report", {"kind": "text/plain", "data": base64.b64encode(f"Rain. {KEY}".encode()).decode()})])
 def test_a_key_pasted_into_a_message_is_refused_before_it_is_sent_or_saved(ask, monkeypatch, tmp_path, path, body):
     for name in ("answer", "listen", "read_report"):
         monkeypatch.setattr(server, name, lambda *_: pytest.fail("sent on"))
+    for name in ("look", "ask"):
+        monkeypatch.setattr(server.ask_report, name, lambda *_: pytest.fail("sent on"))
     got = ask(path, body, X_Claude_Key=KEY)
     assert got.status == 400 and b"API key" in got.body and KEY.encode() not in got.body
     assert not list(tmp_path.rglob("*"))
@@ -122,14 +127,18 @@ def test_the_key_goes_only_to_claude_and_is_let_go(ask, monkeypatch):
 
 def test_visitors_cannot_see_each_others_reports(ask, monkeypatch, tmp_path):
     monkeypatch.setattr(server, "read_report", lambda data, kind, client: {k: v for k, v in REPORT.items() if k != "kind"})
+    monkeypatch.setattr(server, "report_library", lambda report_id, place, area, shelf: server.load_report(report_id, shelf))
     one, two = visitor(ask), visitor(ask)
     assert one != two
     added = json.loads(ask("/api/report", {"kind": "text/plain", "data": "aGVsbG8="}, X_Claude_Key=KEY, Cookie=one).body)["id"]
     assert [r["id"] for r in json.loads(ask("/api/reports", Cookie=one).body)["reports"]] == [added]
     assert ask(f"/api/original?report={added}", Cookie=one).body == b"hello"
     assert json.loads(ask("/api/reports", Cookie=two).body)["reports"] == []
-    for path in ("original?", "library?", "find?words=x&", "page?page=1&"):
-        assert ask(f"/api/{path}report={added}", Cookie=two).status == 404
+    for path in ("original?", "about?", "library?", "find?words=x&"):
+        assert ask(f"/api/{path}report={added}", Cookie=one).status == 200, path
+        assert ask(f"/api/{path}report={added}", Cookie=two).status == 404, path
+    has_none, not_yours = (json.loads(ask(f"/api/page?page=1&report={added}", Cookie=who).body)["error"] for who in (one, two))
+    assert "no pages" in has_none and not_yours == server.GONE
     shelf = next(tmp_path.glob("visitor-*")).name
     assert ask(f"/reports/{shelf}/{added}.txt", Cookie=one).status == 404
 
@@ -188,3 +197,83 @@ def test_rereading_one_report_never_holds_up_another(monkeypatch, tmp_path):
     finish.set(); [t.join(5) for t in waiting]
     assert not held_up
     assert len(reads) == 1  # two people opening the same old report pay for one read
+
+
+LOOKED = {"kind": "A price list", "title": "Prices", "issued_by": "Co-op", "issued": "", "period": "", "covers": "", "topics": [], "questions": [], "rain_forecast": False, "over": False, "pages": 0, "text": "[Page 1]\nhello"}
+
+
+def test_a_report_opens_and_answers_before_its_rain_forecast_is_read(ask, monkeypatch):
+    monkeypatch.setattr(server, "read_report", lambda *_: pytest.fail("read the whole report"))
+    monkeypatch.setattr(server.ask_report, "look", lambda *_: LOOKED)
+    monkeypatch.setattr(server.ask_report, "ask", lambda asked, client, text, data, kind, earlier: {"short": text, "earlier": earlier})
+    me = visitor(ask)
+    send = lambda path, body: json.loads(ask(path, body, X_Claude_Key=KEY, Cookie=me).body)
+    opened = send("/api/open", {"kind": "text/plain", "data": "aGVsbG8="})
+    assert (opened["what"], opened["ready"], "text" in opened) == ("A price list", False, False)
+    assert [r["title"] for r in json.loads(ask("/api/reports", Cookie=me).body)["reports"]] == ["Prices"]
+    got = send("/api/question", {"report": opened["id"], "question": "Price?", "earlier": [{"question": "a", "short": "b", "more": 1}, "junk"]})
+    assert got == {"short": LOOKED["text"], "earlier": [{"question": "a", "short": "b"}]}
+    assert ask("/api/question", {"report": opened["id"], "question": "Price?"}, X_Claude_Key=KEY).status == 400  # another visitor
+
+
+def test_the_rain_forecast_is_read_from_the_file_already_here(ask, monkeypatch):
+    read = []
+    monkeypatch.setattr(server.ask_report, "look", lambda *_: LOOKED)
+    monkeypatch.setattr(server, "read_report", lambda data, kind, client: read.append(data) or {k: v for k, v in REPORT.items() if k != "kind"})
+    me = visitor(ask)
+    report = json.loads(ask("/api/open", {"kind": "text/plain", "data": "aGVsbG8="}, X_Claude_Key=KEY, Cookie=me).body)["id"]
+    for _ in range(2):
+        assert ask("/api/report", {"report": report}, X_Claude_Key=KEY, Cookie=me).status == 200
+    assert read == [b"hello"]
+    assert json.loads(ask(f"/api/about?report={report}", Cookie=me).body)["ready"]
+    assert ask("/api/report", {"report": "../../secret"}, X_Claude_Key=KEY, Cookie=me).status == 400
+
+
+def test_points_are_made_once_and_can_be_practised(ask, monkeypatch):
+    made = []
+    monkeypatch.setattr(server.ask_report, "look", lambda *_: LOOKED)
+    monkeypatch.setattr(server.learn, "main_points", lambda client, text, data, kind: made.append(text) or [{"say": "Hello."}])
+    monkeypatch.setattr(server.learn, "practise", lambda said, point, client: {"said": said, "point": point["say"]})
+    me = visitor(ask)
+    send = lambda path, body: ask(path, body, X_Claude_Key=KEY, Cookie=me)
+    report = json.loads(send("/api/open", {"kind": "text/plain", "data": "aGVsbG8="}).body)["id"]
+    assert send("/api/say", {"report": report, "point": 0, "explanation": "Hi"}).status == 400  # not made yet
+    for _ in range(2):
+        assert json.loads(send("/api/points", {"report": report}).body) == {"points": [{"say": "Hello."}]}
+    assert made == [LOOKED["text"]]
+    assert json.loads(send("/api/say", {"report": report, "point": 0, "explanation": "Hi"}).body) == {"said": "Hi", "point": "Hello."}
+    assert send("/api/say", {"report": report, "point": 5, "explanation": "Hi"}).status == 400
+    assert ask("/api/points", {"report": report}, X_Claude_Key=KEY).status == 400  # another visitor
+
+
+def test_a_file_opened_twice_at_once_is_read_once_and_both_get_it(ask, monkeypatch):
+    looks, both = [], threading.Barrier(2)
+
+    def look(data, kind, client):
+        looks.append(1)
+        time.sleep(0.2)  # long enough for the other request to arrive
+        return {"kind": "An outlook", "title": "Outlook", "intro": [], "text": "x", "pages": 0, "period": "", "issued_by": ""}
+
+    monkeypatch.setattr(server.ask_report, "look", look)
+    monkeypatch.setattr(server, "about_page", lambda report_id, shelf: server.about(report_id, shelf))
+    cookie = visitor(ask)
+
+    def send(_):
+        both.wait()
+        return ask("/api/open", {"kind": "text/plain", "data": "aGVsbG8="}, X_Claude_Key=KEY, Cookie=cookie).status
+
+    with ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(send, range(2))) == [200, 200]
+    assert len(looks) == 1
+
+
+def test_a_report_that_was_deleted_says_to_upload_it_again(ask):
+    got = ask("/api/say", {"explanation": "Floods may come.", "report": "0" * 16, "point": 0}, X_Claude_Key=KEY)
+    assert got.status == 400 and json.loads(got.body)["error"] == server.GONE
+
+
+def test_a_page_that_cannot_be_drawn_gets_a_plain_answer(monkeypatch, tmp_path):
+    (tmp_path / ("a" * 16 + ".pdf")).write_bytes(b"not really a PDF")
+    monkeypatch.setattr(server, "about", lambda report_id, shelf: {})
+    with pytest.raises(ValueError, match="could not be shown"):  # the server sends a ValueError as a 404 with these words
+        server.read_page({"report": "a" * 16, "page": "1"}, tmp_path)

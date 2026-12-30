@@ -3,13 +3,13 @@
 import base64
 import html
 import io
-import json
 from pathlib import Path
 
 from PIL import Image
 
 from cite import page_image
-from reader import brief_for, find_places
+from brief import brief_for, find_places
+from try_reader import saved_reads
 
 HERE = Path(__file__).parent
 PICKS = [("kenya_ond2026", "Nyeri", "2026-10"), ("kenya_ond2026", "Turkana", "2026-10"), ("uganda_mam2025", "Hoima", "2025-03"), ("uganda_mam2025", "Mukono", "2025-03"),
@@ -25,17 +25,16 @@ def picture(name: str, page: int, quote: str) -> str:
 
 
 def main() -> None:
-    runs = [json.loads(p.read_text()) for p in sorted((HERE / "results").glob("reader-*.json"))]
-    reports = next(r for r in reversed(runs) if len(r) >= 10)
+    reports = saved_reads()
     cards = []
     for n, (name, words, month) in enumerate(PICKS, 1):
-        report = reports[name]["report"]
+        report = reports[name]
         at = next(i for i in find_places(report, words) if report["places"][i]["first_month"] == month)
         brief, place = brief_for(report, at, words), report["places"][at]
-        start = [x for x in brief["lines"] + brief["more"] if x["key"] == "start" and x["checked"]][:1]
-        says = [brief["main"]["say"]] + [x["say"] + (f" (for {x['area']})" if x["area"] else "") for x in start]
+        lines = [x for x in brief["lines"] if x["checked"]]  # every line the advisor sees first, such as "early" for the east and "late" for the west
+        says = [brief["main"]["say"]] + [x["say"] + (f" (for {x['area']})" if x["area"] else "") for x in lines]
         shots = {brief["main"]["page"]: brief["main"]["quote"]}
-        for page, quote in [(brief["main"]["how_likely_page"], brief["main"]["how_likely_quote"])] + [(x["page"], x["quote"]) for x in start]:
+        for page, quote in [(brief["main"]["how_likely_page"], brief["main"]["how_likely_quote"])] + [(x["page"], x["quote"]) for x in lines]:
             if page:
                 shots.setdefault(page, quote)
         title = f"{n}. {words[0].upper() + words[1:]}, {place['period']}"

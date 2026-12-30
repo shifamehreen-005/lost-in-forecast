@@ -7,7 +7,7 @@ const WEATHER = {
   wet: { top: '#5d7f92', low: '#c3d3cf', light: '#dbe9ee', power: 1.7, fill: 1.55, grass: '#cfeecb', rain: 1, cloud: '#aebcc4' },
   dry: { top: '#7fb6d0', low: '#ffd08a', light: '#ffcf87', power: 3.5, fill: 1.1, grass: '#ffe39a', rain: 0, cloud: '#fff3dc' }
 };
-export const FIELD = { x: 1.3, z: 0.2 };
+const FIELD = { x: 1.3, z: 0.2 };
 
 export function makeWorld(scene) {
   const now = Object.fromEntries(Object.entries(WEATHER.calm).map(([k, v]) => [k, typeof v === 'string' ? new THREE.Color(v) : v]));

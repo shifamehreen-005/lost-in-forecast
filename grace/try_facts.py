@@ -3,13 +3,13 @@
 The True/False labels were set from the reports before the first run. Costs about 100 short AI calls.
 """
 
-import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from claude import make_client
 from practice import find_slip, forecast_for
-from reader import find_places
+from try_reader import saved_reads
+from brief import find_places
 
 HERE = Path(__file__).parent
 SAYINGS = {
@@ -61,8 +61,7 @@ SAYINGS = {
 
 def main() -> None:
     client = make_client()
-    runs = [p for p in sorted((HERE / "results").glob("reader-*.json")) if len(json.loads(p.read_text())) >= 7]
-    reports = {n: r["report"] for n, r in json.loads(runs[-1].read_text()).items()}
+    reports = saved_reads()
     jobs = []
     for (name, area), sayings in SAYINGS.items():
         report, zone = reports[name], area.startswith("Zone")

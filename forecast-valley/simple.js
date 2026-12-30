@@ -1,5 +1,5 @@
 // The Simple view: flat faces and flat pictures, drawn as SVG from the same rules as the 3D view.
-import { F, inWords, kinds, layout, towerHeight, DRIER, WETTER, chanceWords } from './picture.js';
+import { F, LESSON, inWords, kinds, layout, towerHeight, DRIER, WETTER } from './picture.js';
 
 const SUN = '<circle r="11" fill="#b85c00"/><path d="M0-20v5M0 15v5M-20 0h5M15 0h5M-14-14l3.5 3.5M10.500 10.500l3.500 3.500M14-14l-3.500 3.500M-10.500 10.500l-3.500 3.500" stroke="#b85c00" stroke-width="4" stroke-linecap="round"/>';
 const CLOUD = '<path d="M-13 5a9 9 0 0 1 1-18 12 12 0 0 1 22 3 7.500 7.500 0 0 1 2 15z" fill="#fff"/><path d="M-8 11l-2 7M1 11l-2 7M10 11l-2 7" stroke="#fff" stroke-width="4" stroke-linecap="round"/>';
@@ -17,7 +17,7 @@ export function makePicture(box) {
   const svg = box.firstChild, [T, P, L] = ['.t', '.p', '.l'].map((q) => [...svg.querySelector(q).children]);
   const X = (x) => 320 + x * 80, Z = (z) => 205 + z * depth, put = (g, x, y, s = 1) => { g.style.transform = `translate(${x}px, ${y}px) scale(${s})`; };
   return (s) => {
-    const d = layout(s), tops = []; depth = s.lesson === 3 && !F.three ? 72 : 46;
+    const d = layout(s), tops = []; depth = s.lesson === LESSON.groups && !F.three ? 72 : 46;
     T.forEach((g, i) => {
       const t = d.towers?.[i], r = g.firstChild; g.style.opacity = t ? 1 : 0; if (!t) return;
       const h = towerHeight(t) * 98; tops[i] = 330 - h; put(g, X(t.x) - 15, 330 - h); r.setAttribute('height', h); r.setAttribute('fill', TONE[t.tone]);
@@ -33,12 +33,12 @@ export function makePicture(box) {
       let x = X(l.x ?? 0), y = Z(l.z ?? 0.3) - (l.y ?? 0) * 50;
       if (l.tower !== undefined) { x = X(d.towers[l.tower].x); y = tops[l.tower] - 24; }
       if (l.plot !== undefined) { const p = d.plots[l.plot]; x = X(p.x); y = Z(p.z) - 36 * p.size - 26; }
-      if (s.lesson === 3 && l.tower === undefined) y = 48; else if (s.lesson === 4 && s.trap === 1) y = 90;
+      if (s.lesson === LESSON.groups && l.tower === undefined) y = 48; else if (s.lesson === LESSON.mistakes && s.trap === 1) y = 90;
       put(g, Math.max(w / 2 + 4, Math.min(636 - w / 2, x)), y);
     });
     if (first) { first = false; requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('still'))); }
     const n = [0, 1, 2].map((k) => d.plots.filter((p) => p.kind === k).length);
-    svg.setAttribute('aria-label', d.towers ? (s.lesson === 3 ? Object.values(d.labels).map((l) => l.text).join(', ') + '.' : 'Rain towers, one for each season.') : kindName.map((k, i) => (n[i] ? `${n[i]} ${k}` : '')).filter(Boolean).join(', ') + '.');
+    svg.setAttribute('aria-label', d.towers ? (s.lesson === LESSON.groups ? Object.values(d.labels).map((l) => l.text).join(', ') + '.' : 'Rain towers, one for each season.') : kindName.map((k, i) => (n[i] ? `${n[i]} ${k}` : '')).filter(Boolean).join(', ') + '.');
   };
 }
 
@@ -52,7 +52,6 @@ export function belief(expects) {
 
 /** The forecast as a picture: counted seasons, or one tile when the report gives words and no numbers. */
 export const forecastPic = () => (F.counts ? tenTiles() : `<span class="oneTile">${[F.expects, ...(F.also || [])].map(belief).join('')}</span>`);
-export const picWords = () => (F.counts ? `${F.n} seasons like this one: ${inWords()}.` : chanceWords() || 'It is not certain.');
 
 /** Our own characters, photographed from the 3D farm. Grace's face shows how she feels. */
 const MOOD = { happy: '-understood', confused: '-confused', worried: '-worried' };

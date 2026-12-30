@@ -1,6 +1,7 @@
 // The visitor's own Claude API key. It lives in this page's memory only: never in browser storage, a cookie or a web address.
 // It is gone when the tab closes or reloads, after 30 minutes without use, or when the visitor deletes it.
-const $ = (id) => document.getElementById(id);
+import { $ } from './dom.js';
+
 const NEED = 'Add your Claude API key first. The button is at the top of the page.';
 const IDLE = 30 * 60 * 1000;
 const EXPIRED = 'Your key was deleted after 30 minutes without use. Paste it again to go on.';

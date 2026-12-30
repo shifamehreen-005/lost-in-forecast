@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as P from './picture.js';
+import { inOrder } from './habits.js';
 
 const count = (plots, kind) => plots.filter((p) => p.kind === kind).length;
 const base = { lesson: 0, part: 0, sort: 0, wet: 3, last: null, group: 0, trap: 2 };
@@ -40,11 +41,10 @@ test('tower heights are in proportion', () => {
   assert.ok(Math.abs(P.towerHeight(more) / P.towerHeight(usual) - 1.3) < 1e-9);
 });
 test('all 36 test cases teach one of the six habits, and each habit has both kinds', async () => {
-  const { HABITS, TEACHES, inOrder } = await import('./habits.js');
+  const { HABITS, TESTS, habitOf } = await import('./habits.js');
   const { cases } = JSON.parse(readFileSync(new URL('../grace/test_cases.json', import.meta.url)));
-  assert.deepEqual(cases.map((c) => c.id).sort(), Object.keys(TEACHES).sort());
-  for (const h of Object.keys(HABITS)) assert.deepEqual([...new Set(cases.filter((c) => TEACHES[c.id] === h).map((c) => c.label))].sort(), ['clear', 'confusing'], h);
-  assert.equal(new Set(inOrder(cases)).size, 36);
+  assert.deepEqual(cases.map((c) => c.id).sort(), Object.keys(TESTS).sort());
+  for (const h of Object.keys(HABITS)) assert.deepEqual([...new Set(cases.filter((c) => habitOf(c.id) === h).map((c) => c.label))].sort(), ['clear', 'confusing'], h);
 });
 
 test('a report with words and no percentages still gives lessons and pictures', async () => {
@@ -60,8 +60,12 @@ test('a report with words and no percentages still gives lessons and pictures', 
 test('a chance we added up is not called the report\'s own number', async () => {
   const { F, setForecast, chanceWords } = await import('./picture.js'), before = { ...F };
   const map = 'On the map: above normal 40%, normal 45%, below normal 15%.';
-  setForecast({ chance: '85%', chanceFrom: map }); assert.equal(chanceWords(), "Adding the map's numbers gives this a chance of 85%.");
-  setForecast({ chance: '45%', chanceFrom: map }); assert.equal(chanceWords(), 'The report gives this a chance of 45%.');
+  setForecast({ chance: '85%', chanceFrom: map }); assert.equal(chanceWords(), 'The map gives wetter 40%, usual 45% and drier 15%.');
+  setForecast({ chance: '45%', chanceFrom: map }); assert.equal(chanceWords(), 'The map gives wetter 40%, usual 45% and drier 15%.');
   setForecast({ chance: '40-70%', chanceFrom: 'When probability of upper tercile is 40-70%' }); assert.equal(chanceWords(), 'The report gives this a chance of 40-70%.');
   setForecast({ chance: '', chanceFrom: '' }); assert.equal(chanceWords(), ''); setForecast(before);
+});
+test('the mixed order of the examples keeps every one', () => {
+  const cases = Array.from({ length: 36 }, (_, i) => i), mixed = inOrder(cases);
+  assert.deepEqual([...mixed].sort((a, b) => a - b), cases); assert.notDeepEqual(mixed, cases);
 });

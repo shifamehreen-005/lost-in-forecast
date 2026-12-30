@@ -1,6 +1,5 @@
 """Checks the coach's code with a fake AI, so it is free to run."""
 
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -75,14 +74,6 @@ def test_no_ai_call_when_grace_understood():
     assert client.sent == []
 
 
-def test_learn_sends_the_forecast_and_the_earlier_chat():
-    client = FakeClaude(Lesson(on_topic=True, answer="It is the middle season.", forecast_covers_it=True))
-    history = [{"role": "user", "content": "What is this?"}, {"role": "assistant", "content": "A rain forecast."}]
-    assert teach("What is a median?", client, history)["answer"] == "It is the middle season."
-    assert client.sent[0]["messages"] == history + [{"role": "user", "content": "What is a median?"}]
-    assert "30% chance" in client.sent[0]["system"]
-
-
 def test_learn_rejects_an_empty_question():
     with pytest.raises(ValueError):
         teach("  ", FakeClaude())
@@ -115,3 +106,10 @@ def test_an_off_topic_answer_is_never_shown():
     client = FakeClaude(Lesson(on_topic=False, answer="The capital of France is Paris.", forecast_covers_it=True))
     lesson = teach("What is the capital of France?", client)
     assert lesson["answer"] == coach.OFF_TOPIC and not lesson["forecast_covers_it"]
+
+
+def test_learn_gives_the_coach_the_forecast():
+    client = FakeClaude(Lesson(on_topic=True, answer="It is the middle season.", forecast_covers_it=True))
+    assert teach("What is a median?", client)["answer"] == "It is the middle season."
+    assert client.sent[0]["messages"] == [{"role": "user", "content": "What is a median?"}]
+    assert "30% chance" in client.sent[0]["system"]

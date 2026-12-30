@@ -5,10 +5,10 @@ const top = () => Math.max(...(F.shares || [0])), at = () => (F.shares || [0]).i
 const group = () => ['below normal', 'normal', 'above normal'][at()];
 const Kind = ['Drier', 'Usual', 'Wetter'];
 const example = 'The bar heights are examples, not real rain records.';
-export const leanNote = ([d, n, w]) => { const s = [d, n, w], sorted = [...s].sort((a, b) => b - a); return sorted[0] - sorted[1] < 5 ? 'No group stands out. Say so, and do not guess.' : `${Kind[s.indexOf(sorted[0])]} has the biggest chance, so say that first. ${100 - sorted[0] > 0 ? 'The other groups can still happen.' : ''}`; };
+const leanNote = ([d, n, w]) => { const s = [d, n, w], sorted = [...s].sort((a, b) => b - a); return sorted[0] - sorted[1] < 5 ? 'No group stands out. Say so, and do not guess.' : `${Kind[s.indexOf(sorted[0])]} has the biggest chance, so say that first. ${100 - sorted[0] > 0 ? 'The other groups can still happen.' : ''}`; };
 
 /** What this report itself means by "normal". The example bars average 5, so 75% to 125% is bars 4, 5 and 6: the same middle group the picture shows. */
-export function normalWords(said = '', past = 'past seasons') {
+function normalWords(said = '', past = 'past seasons') {
   const range = said.match(/(\d+)\s*%\s*(?:and|to|-|–)\s*(\d+)\s*%/), split = 'Below normal is less than that, and above normal is more.';
   if (range && +range[1] > 60 && +range[1] <= 80 && +range[2] >= 120 && +range[2] < 140) return { short: `This report calls rain normal when it is ${range[1]}% to ${range[2]}% of the long-term average.`, groups: split, truth: 'The rule comes from the report. In real years, the three groups may not be the same size. ' + example };
   if (/third|tercile/i.test(said)) return { short: `Compared with ${past}. Line them up by rain and split them into three equal groups. The middle group is “normal”.`, groups: THIRDS, truth: 'Exact: each group holds a third of the seasons. ' + example };

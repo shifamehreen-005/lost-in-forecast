@@ -9,7 +9,6 @@ const REST = { arm: [0.05, 0.16, -0.25], arm2: [0.05, 0.16, -0.25], thigh: 0, kn
 // arm is the right arm, arm2 the left: [forward lift, out to the side, elbow bend]
 const POSES = {
   idle: {},
-  welcome: { arm: [-0.3, 2.35, -0.5], smile: 0.9, open: 0.35, tilt: 0.06 },
   listen: { lean: 0.07, tilt: 0.13, brow: 0.35, smile: 0.1, arm: [-0.45, 0.05, -1.45], arm2: [-0.45, 0.05, -1.45], nod: 0.04 },
   talk: { arm: [-0.75, 0.3, -1.05], arm2: [-0.35, 0.2, -1.1], smile: 0.55, brow: 0.2 },
   confused: { tilt: -0.24, turn: 0.1, arm: [-1.55, 0.95, -2.05], arm2: [-0.3, 0.15, -1.2], brow: 0.45, uneven: 0.8, browIn: 0.35, smile: -0.4, look: [0.35, 0.4], lid: 0.12 },

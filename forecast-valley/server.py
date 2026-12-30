@@ -29,12 +29,17 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "grace"))
 
 import anthropic  # noqa: E402
+import ask_report  # noqa: E402
 import coach  # noqa: E402
+import learn  # noqa: E402
 from claude import MODEL, AnswerError, make_client  # noqa: E402
 from compare import compare  # noqa: E402
 from practice import answer, forecast_for, help_with, listen  # noqa: E402
 from cite import page_image  # noqa: E402
-from reader import VERSION, brief_for, find_places, make_cases, make_forecast, no_lean_note, read_report, terms_for  # noqa: E402
+from pages import pages_of, with_numbers  # noqa: E402
+from brief import brief_for, find_places, no_lean_note  # noqa: E402
+from forecast import make_cases, make_forecast, terms_for  # noqa: E402
+from reader import VERSION, read_report  # noqa: E402
 from terms import TERMS, find_terms  # noqa: E402
 
 PUBLIC = os.environ.get("PUBLIC") == "1"
@@ -49,6 +54,7 @@ READING = BoundedSemaphore(2)  # online, only this many reports are read at once
 KEEP = 6 * 3600  # seconds an online visitor's reports are kept
 MAX_SAVED = 10  # reports one online visitor can keep
 A_KEY = re.compile(r"sk-ant-[A-Za-z0-9_\-]{10}")  # a key pasted where words belong
+GONE = "That report is no longer here. Please upload it again."
 NEED_KEY = "Add your Claude API key first. The button is at the top of the page."
 PAGE_FILES = {".html", ".css", ".js", ".txt", ".png"}  # never serve this file or anything private
 
@@ -104,10 +110,26 @@ def text(value) -> str:
     return value.strip()
 
 
+def kept(report_id, end: str, shelf: Path) -> Path:
+    """Where one file about a report is: the original (.pdf), the quick look (.about), the rain forecast (.json) or the
+    main points (.points). Refuses anything that is not a report's id, so it can't point outside the shelf."""
+    if not isinstance(report_id, str) or not re.fullmatch(r"[0-9a-f]{16}", report_id):
+        raise ValueError(GONE)
+    return shelf / f"{report_id}{end}"
+
+
+def save(path: Path, what: dict) -> None:
+    """Swapped in whole, so nobody reads half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fresh = path.with_suffix(f"{path.suffix}.new")
+    fresh.write_text(json.dumps(what, ensure_ascii=False, indent=2))
+    fresh.replace(path)
+
+
 def load_report(report_id, shelf: Path) -> dict:
-    if not isinstance(report_id, str) or not re.fullmatch(r"[0-9a-f]{16}", report_id) or not (shelf / f"{report_id}.json").exists():
-        raise ValueError("That report is no longer here. Please upload it again.")
-    saved = shelf / f"{report_id}.json"
+    saved = kept(report_id, ".json", shelf)
+    if not saved.exists():
+        raise ValueError(GONE)
     report = json.loads(saved.read_text())
     if report.get("version") == VERSION:
         return report
@@ -120,13 +142,11 @@ def load_report(report_id, shelf: Path) -> dict:
         # The reader has improved since this was saved, so read the kept original again.
         try:
             kind = report["kind"]
-            report = read_report((shelf / f"{report_id}{KINDS[kind]}").read_bytes(), kind, make_client()) | {"kind": kind}
+            report = read_report(kept(report_id, KINDS[kind], shelf).read_bytes(), kind, make_client()) | {"kind": kind}
         except (AnswerError, anthropic.APIError, SystemExit) as error:
             print(f"Reading {report_id} again failed: {type(error).__name__}" + ("" if PUBLIC else f": {error}"), file=sys.stderr)
             raise ValueError("That report could not be read this time. Please try again.") from error
-        fresh = saved.with_suffix(".new")
-        fresh.write_text(json.dumps(report, ensure_ascii=False, indent=2))
-        fresh.replace(saved)  # swapped in whole, so nobody reads half a file
+        save(saved, report)
         return report
 
 
@@ -145,11 +165,109 @@ def chosen(body: dict, shelf: Path) -> dict:
     return forecast_for(report, place, area[:80] if isinstance(area, str) else "")
 
 
-def upload(body: dict, client, shelf: Path) -> dict:
-    """Read a report once, check it, and keep it. The same file is never paid for twice."""
+def about(report_id, shelf: Path) -> dict:
+    """What the report is, from the quick look. Older reports were read before there was one, so use what was read then."""
+    for path in (kept(report_id, ".about", shelf), kept(report_id, ".json", shelf)):
+        if path.exists():
+            break
+    else:
+        raise ValueError(GONE)
+    known = json.loads(path.read_text())
+    if path.suffix == ".json":
+        text = known.get("text", "")
+        known = {"kind": known["kind"], "what": "", "title": known.get("title", ""), "issued_by": known.get("issued_by", ""), "issued": known.get("issued", ""),
+                 "period": known.get("period", ""), "covers": "", "topics": [], "questions": [], "rain_forecast": True,
+                 "over": bool(known.get("places")) and all(p.get("season_over") for p in known["places"]),
+                 "pages": text.count("[Page ") if known["kind"] == "application/pdf" else 0, "text": text}
+    return known
+
+
+def about_page(report_id: str, shelf: Path) -> dict:
+    """The same, for the page: without the full text, and saying whether practice is ready."""
+    return {k: v for k, v in about(report_id, shelf).items() if k != "text"} | {
+        "id": report_id, "ready": kept(report_id, ".json", shelf).exists()}
+
+
+def named_or_new(body: dict, shelf: Path) -> tuple[str, str, bytes]:
+    """The id, kind and bytes of a report that is already here, or of a new file."""
+    if body.get("report"):
+        report_id, kind = body["report"], about(body["report"], shelf)["kind"]
+        return report_id, kind, kept(report_id, KINDS[kind], shelf).read_bytes()
+    kind, data = file_in(body)
+    return hashlib.sha256(data).hexdigest()[:16], kind, data
+
+
+def keep_original(report_id: str, kind: str, data: bytes, shelf: Path) -> None:
+    shelf.mkdir(parents=True, exist_ok=True)
+    kept(report_id, KINDS[kind], shelf).write_bytes(data)
+
+
+def open_report(body: dict, client, shelf: Path) -> dict:
+    """Keep a new file and take a quick look at it, so the advisor can say whether it is the right one."""
+    report_id, kind, data = named_or_new(body, shelf)
+    look = kept(report_id, ".about", shelf)
+    with REREAD[look]:  # the same file sent twice at once is only paid for once
+        if not kept(report_id, KINDS[kind], shelf).exists():
+            make_room(shelf)
+        if not look.exists() or "intro" not in about(report_id, shelf):  # a report saved before there were descriptions gets one
+            found = ask_report.look(data, kind, client)
+            keep_original(report_id, kind, data, shelf)
+            save(look, found | {"what": found["kind"], "kind": kind})
+    return about_page(report_id, shelf)
+
+
+def whole(report_id: str, known: dict, shelf: Path) -> tuple[str, bytes | None]:
+    """All the report's words, and its file, as some of its pages may be pictures. Read afresh, as older saved text can lack lines."""
+    file = kept(report_id, KINDS[known["kind"]], shelf)
+    if not file.exists():
+        return known["text"], None
+    data = file.read_bytes()
+    return with_numbers(pages_of(data, known["kind"])), data
+
+
+def question(body: dict, client, shelf: Path) -> dict:
+    """Answer from the whole report. No place is needed."""
+    asked, known, earlier = text(body.get("question")), about(body.get("report"), shelf), body.get("earlier")
+    earlier = [{k: x[k][:MAX_WORDS] for k in ("question", "short")} for x in (earlier if isinstance(earlier, list) else [])[-3:]
+               if isinstance(x, dict) and isinstance(x.get("question"), str) and isinstance(x.get("short"), str)]
+    words, data = whole(body["report"], known, shelf)
+    return ask_report.ask(asked, client, words, data, known["kind"], earlier)
+
+
+def points(body: dict, client, shelf: Path) -> dict:
+    """The main points to learn. They are made once for each report, then kept."""
+    known, saved = about(body.get("report"), shelf), kept(body.get("report"), ".points", shelf)
+    with REREAD[saved]:
+        made = json.loads(saved.read_text()) if saved.exists() else {}
+        if made.get("version") != learn.VERSION:
+            words, data = whole(body["report"], known, shelf)
+            made = {"version": learn.VERSION, "points": learn.main_points(client, words, data, known["kind"])}
+            save(saved, made)
+    return {"points": made["points"]}
+
+
+def say(body: dict, client, shelf: Path) -> dict:
+    """Explain one of those points to Grace."""
+    said, at, saved = text(body.get("explanation")), body.get("point"), kept(body.get("report"), ".points", shelf)
+    about(body.get("report"), shelf)  # says so if the report has been deleted
+    made = json.loads(saved.read_text())["points"] if saved.exists() else []
+    if type(at) is not int or not 0 <= at < len(made):
+        raise ValueError("That point is no longer here. Please open the report again.")
+    return learn.practise(said, made[at], client)
+
+
+def make_room(shelf: Path) -> None:
+    if PUBLIC:
+        clear_old()
+        if len({p.name.split(".")[0] for p in shelf.glob("*")}) >= MAX_SAVED:
+            raise ValueError(f"You can keep {MAX_SAVED} reports here. They are deleted after a few hours.")
+
+
+def file_in(body: dict) -> tuple[str, bytes]:
+    """The file someone sent, checked."""
     kind = body.get("kind")
     if kind not in KINDS:
-        raise ValueError("Please use a PDF, a PNG or JPG picture, or paste the text.")
+        raise ValueError("Please use a PDF, a PNG or JPG picture, or a text file.")
     try:
         data = base64.b64decode(body.get("data") or "", validate=True)
     except (binascii.Error, TypeError) as error:
@@ -158,17 +276,20 @@ def upload(body: dict, client, shelf: Path) -> dict:
         raise ValueError("That file is empty.")
     if kind == "text/plain" and A_KEY.search(data.decode("utf-8", "ignore")):
         raise ValueError("That text has an API key in it. Please delete the key first.")
-    report_id = hashlib.sha256(data).hexdigest()[:16]
-    saved = shelf / f"{report_id}.json"
-    if not saved.exists() or not is_current(saved):
-        if PUBLIC:
-            clear_old()
-            if len(list(shelf.glob("*.json"))) >= MAX_SAVED:
-                raise ValueError(f"You can keep {MAX_SAVED} reports here. They are deleted after a few hours.")
-        report = read_report(data, kind, client) | {"kind": kind}
-        shelf.mkdir(parents=True, exist_ok=True)
-        (shelf / f"{report_id}{KINDS[kind]}").write_bytes(data)
-        saved.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+    return kind, data
+
+
+def upload(body: dict, client, shelf: Path) -> dict:
+    """Read the rain forecast in a report once, check it, and keep it. The same file is never paid for twice."""
+    report_id, kind, data = named_or_new(body, shelf)
+    saved = kept(report_id, ".json", shelf)
+    with REREAD[saved]:
+        if not saved.exists() or not is_current(saved):
+            if not kept(report_id, KINDS[kind], shelf).exists():
+                make_room(shelf)
+            report = read_report(data, kind, client) | {"kind": kind}
+            keep_original(report_id, kind, data, shelf)
+            save(saved, report)
     return summary(report_id, shelf)
 
 
@@ -179,14 +300,14 @@ def summary(report_id: str, shelf: Path) -> dict:
 
 def reports(shelf: Path) -> dict:
     """Names only. A report is read again, if it needs it, when someone opens it."""
-    saved = [(p.stem, json.loads(p.read_text())) for p in sorted(shelf.glob("*.json"), key=lambda p: p.stat().st_mtime)]
-    return {"reports": [{"id": i} | {k: r.get(k, "") for k in ("title", "period", "issued_by")} for i, r in saved]}
+    ids = dict.fromkeys(p.stem for p in sorted([*shelf.glob("*.json"), *shelf.glob("*.about")], key=lambda p: p.stat().st_mtime))
+    return {"reports": [{"id": i} | {k: r.get(k, "") for k in ("title", "period", "issued_by")} for i in ids for r in [about(i, shelf)]]}
 
 
 def explain(body: dict, client, shelf: Path) -> dict:
     """Grace hears the advisor's words and nothing else, while a fact check compares them with the report."""
     said, forecast = text(body.get("explanation")), chosen(body, shelf)
-    return listen(said, client, forecast) | {"terms": terms_for(said, forecast)}
+    return listen(said, client, forecast)
 
 
 def correct(body: dict, client, shelf: Path) -> dict:
@@ -244,13 +365,51 @@ def library() -> dict:
                      "expects": coach.KEY["expects"], "shares": [70, 0, 30], "n": 10, "counts": [7, 0, 3], "three": False},
         "terms": [{k: t[k] for k in ("term", "meaning", "say_instead", "watch_out")} | {"in_report": t["term"] in here} for t in TERMS],
         "cases": [{k: c.get(k) for k in ("id", "label", "explanation", "why")} | {"grace": heard(c)} for c in tests["cases"]],
-        "reviewed": tests["labels_reviewed_by_shifa"],
     }
 
 
-PAGES = {"/", "/healthz", "/api/status", "/api/library", "/api/find", "/api/page", "/api/reports", "/api/original"} | {
+# What the page can read. Each gives data, or a file as its type and bytes.
+
+def read_status(query: dict, shelf: Path) -> dict:
+    """Does the page need to ask for a key?"""
+    try:
+        client_for(None)
+        return {"needs_key": False}
+    except KeyProblem:
+        return {"needs_key": True}
+
+
+def read_library(query: dict, shelf: Path) -> dict:
+    return report_library(query["report"], int(query.get("place", 0)), query.get("area", ""), shelf) if query.get("report") else library()
+
+
+def read_places(query: dict, shelf: Path) -> dict:
+    report, words = load_report(query.get("report"), shelf), query.get("words", "")[:80]
+    if A_KEY.search(words):
+        raise ValueError("That looks like an API key. Please type a place instead.")
+    return {"places": find_places(report, words), "note": no_lean_note(report, words)}
+
+
+def read_page(query: dict, shelf: Path) -> tuple[str, bytes]:
+    """The report's real page, with the quoted words in yellow."""
+    pdf = kept(query.get("report"), ".pdf", shelf)
+    about(query.get("report"), shelf)  # says so if the report has been deleted
+    if not pdf.exists():
+        raise ValueError("This report has no pages to show.")
+    return "image/png", page_image(pdf.read_bytes(), int(query["page"]), query.get("quote", "")[:3000])[0]
+
+
+def read_original(query: dict, shelf: Path) -> tuple[str, bytes]:
+    kind = about(query.get("report"), shelf)["kind"]
+    return kind + ("; charset=utf-8" if kind == "text/plain" else ""), kept(query["report"], KINDS[kind], shelf).read_bytes()
+
+
+READS = {"/api/status": read_status, "/api/library": read_library, "/api/find": read_places, "/api/page": read_page, "/api/original": read_original,
+         "/api/about": lambda query, shelf: about_page(query.get("report"), shelf), "/api/reports": lambda query, shelf: reports(shelf)}
+PAGES = {"/", "/healthz"} | {
     "/" + p.relative_to(HERE).as_posix() for p in HERE.rglob("*") if p.suffix in PAGE_FILES and not p.is_relative_to(REPORTS)}
-ROUTES = {"/api/explain": explain, "/api/coach": correct, "/api/ask": ask, "/api/report": upload, "/api/key": check_key}
+ROUTES = {"/api/explain": explain, "/api/coach": correct, "/api/ask": ask, "/api/open": open_report, "/api/question": question, "/api/points": points, "/api/say": say, "/api/report": upload, "/api/key": check_key}
+TAKE_FILES = (upload, open_report)
 
 
 def page_rules() -> str:
@@ -295,7 +454,7 @@ class Handler(SimpleHTTPRequestHandler):
             super().log_message(form, *args)
         elif form.startswith('"%s"'):
             path = urlsplit(getattr(self, "path", "")).path
-            known = path in PAGES or path in ROUTES
+            known = path in PAGES or path in READS or path in ROUTES
             print(self.command if known and self.command in {"GET", "HEAD", "POST"} else "?", path if known else "(unknown address)", *args[1:2], file=sys.stderr)
 
     def do_GET(self):
@@ -312,45 +471,20 @@ class Handler(SimpleHTTPRequestHandler):
     do_HEAD = do_GET
 
     def get_data(self, route: str, query: dict):
-        shelf = self.shelf()
         try:
-            if route == "/api/status":  # does the page need to ask for a key?
-                try:
-                    client_for(None)
-                    return self.reply(200, {"needs_key": False})
-                except KeyProblem:
-                    return self.reply(200, {"needs_key": True})
-            if route == "/api/library":
-                return self.reply(200, report_library(query["report"], int(query.get("place", 0)), query.get("area", ""), shelf) if query.get("report") else library())
-            if route == "/api/find":
-                report, words = load_report(query.get("report"), shelf), query.get("words", "")[:80]
-                if A_KEY.search(words):
-                    raise ValueError("That looks like an API key. Please type a place instead.")
-                return self.reply(200, {"places": find_places(report, words), "note": no_lean_note(report, words)})
-            if route == "/api/page":  # the report's real page, with the quoted words in yellow
-                load_report(query.get("report"), shelf)
-                pdf = shelf / f"{query['report']}.pdf"
-                if not pdf.exists():
-                    raise ValueError("This report has no pages to show.")
-                picture, _ = page_image(pdf.read_bytes(), int(query["page"]), query.get("quote", "")[:3000])
-                self.send_response(200)
-                self.send_header("Content-Type", "image/png")
-                self.send_header("Content-Length", str(len(picture)))
-                self.end_headers()
-                return self.wfile.write(picture)
-            if route == "/api/reports":
-                return self.reply(200, reports(shelf))
-            if route == "/api/original":
-                kind = load_report(query.get("report"), shelf)["kind"]
-                data = (shelf / f"{query['report']}{KINDS[kind]}").read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", kind + ("; charset=utf-8" if kind == "text/plain" else ""))
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                return self.wfile.write(data)
+            if route not in READS:
+                raise KeyError(route)
+            found = READS[route](query, self.shelf())
         except (KeyError, ValueError, OSError) as error:
             return self.reply(404, {"error": str(error) if isinstance(error, ValueError) else "Not found."})
-        self.reply(404, {"error": "Not found."})
+        if isinstance(found, dict):
+            return self.reply(200, found)
+        kind, data = found
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def do_POST(self):
         route = ROUTES.get(self.path)
@@ -359,14 +493,14 @@ class Handler(SimpleHTTPRequestHandler):
         shelf, busy, client, theirs = self.shelf(), False, None, self.headers.get("X-Claude-Key")
         try:
             client = client_for(theirs)  # before the file, so nothing big is read without a key
-            if PUBLIC and route is upload:
+            if PUBLIC and route in TAKE_FILES:
                 busy = READING.acquire(timeout=60)
                 if not busy:
                     raise ValueError("Other people are adding reports right now. Please try again in a minute.")
             size = int(self.headers.get("Content-Length", 0))
-            if size > (MAX_REPORT * 4 // 3 + 1000 if route is upload else 20_000):
+            if size > (MAX_REPORT * 4 // 3 + 1000 if route in TAKE_FILES else 20_000):
                 self.close_connection = True
-                raise ValueError("That file is over 20 MB." if route is upload else "That is too long.")
+                raise ValueError("That file is over 20 MB." if route in TAKE_FILES else "That is too long.")
             body = json.loads(self.rfile.read(size))
             if not isinstance(body, dict):
                 raise ValueError("Please write something first.")

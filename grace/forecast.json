@@ -6,9 +6,5 @@
     "plain_meaning": "A drier season than usual is more likely (about 7 in 10), but it is not certain.",
     "expects": "drier",
     "how_sure": "likely"
-  },
-  "allowed_values": {
-    "expects": ["wetter", "drier", "normal", "unsure"],
-    "how_sure": ["certain", "likely", "unsure"]
   }
 }

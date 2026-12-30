@@ -1,9 +1,10 @@
 // The About page: the problem as a short comic, then how it works. Its Tech side is one architecture diagram.
 import { tenTiles, belief, face } from './simple.js';
+import { COSA, HELIOS, FARMER_STUDY } from './links.js';
 
 const ARROW = '<svg class="arrow" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg>';
 const PAGE = '<svg class="paperIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 4h26l12 12v44H14z" fill="#fff" stroke="#111a44" stroke-width="3" stroke-linejoin="round"/><path d="M40 4v12h12" fill="none" stroke="#111a44" stroke-width="3" stroke-linejoin="round"/><path d="M22 46v-8M31 46V28M40 46V34" stroke="#1677e6" stroke-width="5"/></svg>';
-const STUDY = '<a class="cite" href="https://rune.une.edu.au/web/handle/1959.11/14978" target="_blank" rel="noopener">See the study</a>';
+const STUDY = `<a class="cite" href="${FARMER_STUDY}" target="_blank" rel="noopener">See the study</a>`;
 const IDEA = `
 <section class="hero"><div>
   <h1 tabindex="-1">A correct forecast can still be misunderstood</h1>
@@ -29,7 +30,7 @@ const IDEA = `
   <p>Co-op leaders run groups of coffee farmers. In a pilot in East Africa, they tried the Helios platform. They trusted its information more than they understood it.</p>
   <dl class="gap"><dt>Trusted its information</dt><dd><span style="width:84%"></span><b>8.4</b> out of 10</dd><dt>Understood its content</dt><dd class="low"><span style="width:66%"></span><b>6.6</b> out of 10</dd></dl>
   <p class="finding"><b>100%</b><span>of those surveyed said they would need <strong>more support</strong> to understand and use the platform.</span></p>
-  <p class="fine"><b>Source:</b> COSA, “Ahead of the Weather”, November 2026. These are their own ratings. The study does not say how many people answered.</p><p class="studyLinks"><a class="cite" href="https://thecosa.org/ahead-of-the-weather/" target="_blank" rel="noopener">See the COSA study</a> <a class="cite" href="https://www.heliosai.com/blog/what-happens-when-coffee-farmers-get-ai-powered-climate-intelligence-lessons-from-the-helios-ai-and-cosa-pilot-in-rwanda-and-uganda" target="_blank" rel="noopener">See the Helios article</a></p>
+  <p class="fine"><b>Source:</b> COSA, “Ahead of the Weather”, November 2026. These are their own ratings. The study does not say how many people answered.</p><p class="studyLinks"><a class="cite" href="${COSA}" target="_blank" rel="noopener">See the COSA study</a> <a class="cite" href="${HELIOS}" target="_blank" rel="noopener">See the Helios article</a></p>
   <h3 class="also">Farmers can misread it too</h3>
   <p>A study with 73 farmers tested this sentence: “In the next 3 months, the probability of exceeding median rainfall is 30%.”</p>
   <div class="study" role="img" aria-label="56% understood it. 29% expected a wetter season."><span class="got"><b>56%</b> understood it</span><span class="not"><b>29%</b> expected a wetter season</span><span></span></div>
@@ -50,7 +51,7 @@ const MAP = `<svg class="map" viewBox="-4 0 1184 544" role="img" aria-label="Two
 <path d="M${mid(4)} ${R1 + H}V184H${mid(2)}V${R2 - 3}"/><path d="M${mid(3)} 184V${R2 - 3}"/><text x="${(mid(3) + mid(4)) / 2}" y="175">forecast</text>
 <path d="M${at(0) + W + 20} ${R2 + H / 2}V${R3 + H / 2}H${at(1) - 3}"/><path d="M${at(1) + W} ${R3 + H / 2}H${mid(2) - 30}V${R2 + H + 3}"/><text x="${at(1) + W + 50}" y="${R3 + H / 2 - 9}">false claims</text>
 <path d="M${mid(4)} ${R2 + H}V${LOOP}H${mid(0)}V${R2 + H + 3}"/><path class="join" d="M${mid(2) + 30} ${R2 + H}V${LOOP}"/><text x="${mid(2) + 62}" y="${R3 + 20}">match</text><text x="${mid(3)}" y="${LOOP + 20}">result</text></g>
-${box(0, R1, 'data', DOC, 'Report', 'PDF, image or text')}${box(1, R1, 'ai', BOT, 'Reader', 'reader.py')}${box(2, R1, 'code', CODE, 'Quote check', 'reader.py')}${box(3, R1, 'ai', BOT, 'Blind re-read', 'reader.py')}${box(4, R1, 'data', SKY, 'Forecast', 'JSON')}
+${box(0, R1, 'data', DOC, 'Report', 'PDF, image or text')}${box(1, R1, 'ai', BOT, 'Reader', 'reader.py')}${box(2, R1, 'code', CODE, 'Quote check', 'quotes.py')}${box(3, R1, 'ai', BOT, 'Blind re-read', 'reader.py')}${box(4, R1, 'data', SKY, 'Forecast', 'JSON')}
 ${box(0, R2, 'data', who('advisor'), 'Advisor', 'browser')}${box(1, R2, 'ai', who('grace'), 'Grace', 'never sees the forecast')}${box(2, R2, 'code', CODE, 'Judge', 'compare.py')}${box(3, R2, 'ai', who('coach'), 'Coach', 'coach.py')}${box(4, R2, 'ai', who('grace-understood'), 'Coach check', 'a fresh Grace, and facts')}
 ${box(1, R3, 'ai', BOT, 'Fact check', 'sees the forecast')}
 </svg>`;
@@ -60,11 +61,11 @@ const TECH = `<ul class="key"><li class="ai">Claude call</li><li class="code">Pl
 /* Every number here comes from a saved run in grace/results. Change them only together with a new run. */
 const pic = (name) => `<img src="img/${name}.png" alt="">`, sign = (art) => `<svg viewBox="52 6 64 56" aria-hidden="true">${art}</svg>`;
 const RESULTS = [
-  [sign(BOT), 'Reader', '10 official reports, marked against answers written from each one.', '138 of 138', 'right', 'This checks rain, place and dates. We also found a wrong chance: it said 76 to 90% for most of Kenya, but the map says 50%. Our own answers had the same mistake. Both are fixed.', '30 Dec 2026, reader-20261230-062752.json'],
-  [sign(CODE), 'Page links', 'Every page the tool can open, in the same 10 reports.', '208 of 208', 'on the right page', 'At first, 88 of 157 rain links opened the wrong page. We fixed that and tested again.', '30 Dec 2026, check_cites.py'],
-  [pic('grace'), 'Grace', '36 explanations, clear and confusing, 3 times each.', '108 of 108', 'as expected', 'She nearly always answers the same way. Real farmers vary more. She and the coach also turned down all 60 off-topic messages.', '30 Dec 2026, step2-20261230-121308.json and try_topics.py'],
-  [sign(CODE), 'Judge, fact check', '127 true and false explanations for 10 places.', '126 of 127', 'right', 'In a separate, harder test, the fact check caught all 57 false sentences and left all 48 true ones alone. The run before missed 2.', '30 Dec 2026, practice-20261230-121308.json and try_facts.py'],
-  [pic('coach'), 'Coach', 'Its fix for each of 77 explanations that went wrong, told to a fresh Grace.', '71 of 77', 'understood', 'It had no safe fix for the other 6. It also got 56 of 60 questions about reports right.', '30 Dec 2026, practice-20261230-121308.json'],
+  [sign(BOT), 'Reader', '10 official reports, marked against answers written from each one.', '146 of 146', 'right', 'This checks rain, place and dates. We once found a wrong chance: it said 76 to 90% for most of Kenya, but the map says 50%. Our own answers had the same mistake. Both are fixed.', '30 Dec 2026, reader-20261230-134631.json and -134741.json'],
+  [sign(CODE), 'Page links', 'Every page the tool can open, in the same 10 reports.', '210 of 210', 'on the right page', 'At first, 88 of 157 rain links opened the wrong page. We fixed that and tested again.', '30 Dec 2026, check_cites.py'],
+  [pic('grace'), 'Grace', '36 explanations, clear and confusing, 3 times each.', '108 of 108', 'as expected', 'She nearly always answers the same way. Real farmers vary more. She and the coach also turned down all 60 off-topic messages.', '30 Dec 2026, step2-20261230-135238.json and try_topics.py'],
+  [sign(CODE), 'Judge, fact check', '137 true and false explanations for 11 places.', '137 of 137', 'right', 'Told "the usual rain, or less", Grace often said she was unsure, though she had understood. We fixed that. In a harder test, the fact check caught all 57 false sentences and left all 48 true ones alone.', '30 Dec 2026, practice-20261230-135617.json and try_facts.py'],
+  [pic('coach'), 'Coach', 'Its fix for each of 82 explanations that went wrong, told to a fresh Grace.', '82 of 82', 'understood', 'Earlier runs had no safe fix for up to 6 of them, and then it shows none. It also got 63 of 65 questions about reports right.', '30 Dec 2026, practice-20261230-135617.json'],
 ];
 const PROOF = `<table class="proof"><thead><tr><th>Part</th><th>How we tested it</th><th>Result</th><th>What we learned</th></tr></thead><tbody>${RESULTS.map(([art, part, how, score, unit, learned, file]) => `<tr><th scope="row">${art}<span>${part}</span></th><td>${how}</td><td><b>${score}</b> ${unit}</td><td>${learned}<small><b>Source:</b> our run, ${file}</small></td></tr>`).join('')}</tbody></table>
 <p class="limit"><b>Not proven yet:</b> AI wrote and checked the right answers. No person has scored them, and no advisor or farmer has tried this.</p>`;
@@ -74,10 +75,10 @@ function drawTech(body, tab = 'map') {
 <div class="chips techTabs"><button type="button" data-tab="map" aria-pressed="${tab === 'map'}">How it works</button><button type="button" data-tab="proof" aria-pressed="${tab === 'proof'}">Test results</button></div>${tab === 'map' ? TECH : PROOF}</section>`;
   body.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { drawTech(body, b.dataset.tab); body.querySelector(`[data-tab=${b.dataset.tab}]`).focus(); }; });
 }
-/** side is 'about' or 'tech'. */
-export function drawAbout(side, go) {
+/** side is 'about' or 'tech', and tab is which half of Tech to open. */
+export function drawAbout(side, go, tab) {
   const box = document.getElementById('aboutBody'), tech = side === 'tech', button = document.getElementById('tech');
-  if (tech) drawTech(box); else box.innerHTML = IDEA; document.getElementById('about').scrollTop = 0;
+  if (tech) drawTech(box, tab); else box.innerHTML = IDEA; document.getElementById('about').scrollTop = 0;
   button.textContent = tech ? 'Back' : 'See the tech'; button.onclick = () => go(tech ? 'about' : 'tech');
   box.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
   box.querySelector('h1').focus({ preventScroll: true });

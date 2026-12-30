@@ -137,16 +137,16 @@ def easy_to_hear(text: str) -> bool:
     return short and not HARD_WORDS.search(text)
 
 
-def _fill(prompt: str, forecast: dict) -> str:
+def fill(prompt: str, forecast: dict) -> str:
     return prompt.replace("{FACTS}", facts(forecast)).replace("{STYLE}", style(forecast))
 
 
-def teach(question: str, client, history: list[dict] = (), forecast: dict = FORECAST) -> dict:
-    """Learn mode: answer one question. History is the earlier chat, so follow-ups work."""
+def teach(question: str, client, forecast: dict = FORECAST) -> dict:
+    """Learn mode: answer one question."""
     if not question.strip():
         raise ValueError("The question is empty.")
-    messages = [*history, {"role": "user", "content": question}]
-    lesson = ask_form(client, _fill(TEACH_PROMPT, forecast), messages, Lesson, effort="low").model_dump()
+    messages = [{"role": "user", "content": question}]
+    lesson = ask_form(client, fill(TEACH_PROMPT, forecast), messages, Lesson, effort="low").model_dump()
     if not lesson["on_topic"]:  # code has the last word, so whatever the AI wrote is not shown
         lesson |= {"answer": OFF_TOPIC, "forecast_covers_it": False}
     return lesson
@@ -161,7 +161,7 @@ def correct(explanation: str, grace_answer: dict, verdict: str, client, forecast
     if slip:
         details["wrong_fact"] = slip
     messages = [{"role": "user", "content": json.dumps(details, ensure_ascii=False)}]
-    result = ask_form(client, _fill(CORRECT_PROMPT, forecast), messages, Correction, effort="low").model_dump()
+    result = ask_form(client, fill(CORRECT_PROMPT, forecast), messages, Correction, effort="low").model_dump()
 
     # Check the coach's work. Anything that fails is hidden, not shown.
     if not quote_is_real(result["cause_words"], explanation):

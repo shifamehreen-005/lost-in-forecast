@@ -64,7 +64,9 @@ def test_a_flag_on_words_the_advisor_never_said_is_ignored():
 
 
 def test_an_amount_is_caught_by_code_even_if_the_ai_misses_it():
-    assert listen("We will likely get 65% more rain.", fake(), forecast_for(report(), 0, "Kitui"))["verdict"] == "wrong_amount"
+    heard = listen("We will likely get 65% more rain.", fake(), forecast_for(report(), 0, "Kitui"))
+    assert heard["verdict"] == "wrong_amount" and heard["slip"]["words"] == "65% more rain"
+    assert heard["slip"]["why"].startswith("You turned a chance into an amount of rain.")
 
 
 def test_help_for_a_wrong_fact_names_it_and_hides_a_wrong_better_sentence():
@@ -72,7 +74,7 @@ def test_help_for_a_wrong_fact_names_it_and_hides_a_wrong_better_sentence():
     good, bad = fake(True, "They start in June.", "The report says October."), fake(True, "They start in June.", "The report says October.", bad_better=True)
     helped = help_with(said, RIGHT.model_dump(), good, forecast)
     assert helped["problem"] == "The report says October." and helped["cause_words"] == "They start in June." and helped["better_sentence"]
-    practice._slips.clear()
+    practice._slips.clear()  # as if this were another try
     assert help_with(said, RIGHT.model_dump(), bad, forecast)["better_sentence"] is None
 
 

@@ -1,6 +1,5 @@
 // Puts the farm, the three characters and the lesson pictures in one 3D scene, and directs them.
 import * as THREE from 'three';
-import { small } from './parts.js';
 import { makeWorld } from './world.js';
 import { makeGrace, makeAdvisor, makeCoach, makeSeedling } from './characters.js';
 import { makeDiagrams, LAWN } from './diagrams.js';
@@ -32,7 +31,6 @@ export function makeStage(canvas, places) {
   const stage = {
     people, diagrams, world,
     shoot(name) { shot = SHOTS[name]; shotName = name; spinTo = 0; },
-    turn(by) { spinTo = Math.max(-0.6, Math.min(0.6, spinTo + by)); },
     /** Set everyone in place for a mode. The page fades the picture while this happens. */
     place(mode) {
       run++; growTo = grown = 0; snap = true;
@@ -46,7 +44,7 @@ export function makeStage(canvas, places) {
     },
     /** The short "live photo" moments, about three seconds each. */
     async moment(name) {
-      const id = ++run, home = grace.root.position.x > 20 ? [LAWN + 4.9, 0.7, -0.5] : HOME.grace, still = () => id === run, farm = home === HOME.grace;
+      const id = ++run, home = grace.root.position.x > 20 ? [LAWN + 4.9, 0.7, -0.5] : HOME.grace, still = () => id === run;
       growTo = 0; grace.put(...home);
       if (name === 'ready') grace.pose('idle');
       if (name === 'plant') { grace.put(home[0], home[1], 0.25); grace.pose('crouch'); await wait(0.9); if (!still()) return; growTo = 1; await wait(1.5); if (!still()) return; grace.put(...home); grace.pose('hopeful'); }

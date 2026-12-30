@@ -39,7 +39,8 @@ class GraceAnswer(BaseModel):
     reply: str = Field(description="What you say back to the advisor, in one to three sentences.")
     expects: Literal["wetter", "drier", "normal", "unsure"] = Field(
         description="The season you now expect, compared with a usual one. "
-        "Use unsure if you cannot tell from what you heard."
+        "If you were told in everyday words that two are likely, such as the usual rain or less, that is still a clear answer: give the one named first. "
+        "Use unsure if you cannot tell from what you heard, if it could go any way, or if you did not know the words."
     )
     how_sure: Literal["certain", "likely", "unsure"] = Field(
         description="certain: you see no real chance of it going another way. "
@@ -52,13 +53,13 @@ class GraceAnswer(BaseModel):
     )
 
 
-def ask_grace(explanation: str, client=None) -> GraceAnswer:
+def ask_grace(explanation: str, client) -> GraceAnswer:
     """Send Grace the explanation, and nothing else, and return her answer."""
     if not explanation.strip():
         raise ValueError("The explanation is empty.")
     messages = [{"role": "user", "content": explanation}]
-    return ask_form(client or make_client(), SYSTEM_PROMPT, messages, GraceAnswer, effort="low")
+    return ask_form(client, SYSTEM_PROMPT, messages, GraceAnswer, effort="low")
 
 
 if __name__ == "__main__":
-    print(ask_grace(" ".join(sys.argv[1:])).model_dump_json(indent=2))
+    print(ask_grace(" ".join(sys.argv[1:]), make_client()).model_dump_json(indent=2))

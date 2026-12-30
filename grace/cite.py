@@ -19,9 +19,12 @@ def _letters(text: str) -> tuple[str, list[int]]:
 
 
 def has_picture(pdf: bytes, page: int) -> bool:
-    """Is there a picture, such as a map, covering at least a twentieth of this page?"""
+    """Is there a picture, such as a map, covering at least a twentieth of this page? No, if the file can't be drawn."""
     with DRAWING:
-        document = pypdfium2.PdfDocument(pdf)
+        try:
+            document = pypdfium2.PdfDocument(pdf)
+        except pypdfium2.PdfiumError:
+            return False
         try:
             sheet = document[page - 1]
             width, height = sheet.get_size()
@@ -41,7 +44,10 @@ def page_image(pdf: bytes, page: int, quote: str, scale: float = 1.6) -> tuple[b
 
 
 def _draw(pdf: bytes, page: int, quote: str, scale: float) -> tuple[bytes, bool]:
-    document = pypdfium2.PdfDocument(pdf)
+    try:
+        document = pypdfium2.PdfDocument(pdf)
+    except pypdfium2.PdfiumError as error:
+        raise ValueError("That page could not be shown.") from error
     try:
         if not 1 <= page <= len(document):
             raise ValueError("That page is not in the report.")

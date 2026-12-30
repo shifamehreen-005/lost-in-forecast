@@ -26,7 +26,11 @@ def compare(expects: str, how_sure: str, key: dict) -> str:
     _check_allowed("how_sure", how_sure)
 
     if key["expects"] == "unsure":  # the report leans no way, so "I can't tell" is the right answer
-        return "match" if "unsure" in (expects, how_sure) else "wrong_direction"
+        if "unsure" in (expects, how_sure):
+            return "match"
+        if expects not in key.get("also", []):  # its words may still name two, such as "usual, or less"
+            return "wrong_direction"
+        return "too_certain" if how_sure == "certain" else "match"
     if expects == "unsure":
         return "unsure"
     if expects != key["expects"] and expects not in key.get("also", []):  # some reports say "usual, or more"

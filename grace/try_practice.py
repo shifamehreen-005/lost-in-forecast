@@ -5,17 +5,17 @@ Costs real money: about 200 short AI calls. Needs a finished try_reader.py run, 
 
 import json
 import re
-import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
-import coach
 import practice
 from claude import make_client
 from practice import forecast_for, help_with, listen
-from reader import VERSION, find_places, make_cases
+from brief import find_places
+from forecast import make_cases
+from try_reader import saved_reads
 
 HERE = Path(__file__).parent
 # (report, place to look for, season's first month, a true start time or "", a false one)
@@ -25,6 +25,7 @@ PLACES = [
     ("uganda_mam2025", "Hoima", "2025-03", "mid-March", "late April"),
     ("uganda_mam2025", "Kabale", "2025-03", "mid-March", "early May"),
     ("sarcof33", "Zone 3", "2026-10", "", "the first week of November"),
+    ("sarcof33", "Zone 6", "2026-10", "", "the first week of November"),
     ("ghacof74", "Zone II", "2026-10", "", "the first week of October"),
     ("ghacof74", "Zone IV", "2026-10", "", "the first week of October"),
     ("metoffice_oct2026", "Kenya", "2026-11", "", "the first week of December"),
@@ -74,9 +75,7 @@ def questions(forecast: dict, true_start: str) -> list[dict]:
 
 def main() -> None:
     client = make_client()
-    runs = [p for p in sorted((HERE / "results").glob("reader-*.json")) if len(json.loads(p.read_text())) >= 7]
-    reports = {n: r["report"] for n, r in json.loads(runs[-1].read_text()).items()}
-    assert all(r["version"] == VERSION for r in reports.values()), "Run try_reader.py first."
+    reports = saved_reads()
     said_jobs, ask_jobs = [], []
     for name, area, month, true_start, false_start in PLACES:
         report = reports[name]

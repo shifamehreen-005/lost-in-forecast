@@ -2,10 +2,12 @@
 
 import json
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
 from compare import MESSAGES, compare
+from grace import GraceAnswer
 
 FORECAST = json.loads((Path(__file__).parent / "forecast.json").read_text())
 KEY = FORECAST["answer_key"]  # drier, likely
@@ -34,9 +36,9 @@ def test_follows_the_answer_key():
 
 
 def test_every_possible_answer_has_a_message():
-    allowed = FORECAST["allowed_values"]
-    for expects in allowed["expects"]:
-        for how_sure in allowed["how_sure"]:
+    choices = {name: get_args(field.annotation) for name, field in GraceAnswer.model_fields.items()}
+    for expects in choices["expects"]:
+        for how_sure in choices["how_sure"]:
             assert MESSAGES[compare(expects, how_sure, KEY)]
 
 

@@ -1,45 +1,142 @@
 # Test results
 
-Final runs on 30 December 2026, except where noted.
+What was tested in each part of the site, on which cases, and what is still untested. These are the final runs from 30 December 2026. [Problems we fixed](problems-we-fixed.md) covers what went wrong along the way.
 
-| What was tested | Right |
-|---|---|
-| Rain answers from 10 official reports | 138 of 138 |
-| Page links that open the right page and place | 208 of 208 |
-| Practice explanations, true and false, for 10 places | 126 of 127 |
-| Questions to the coach about the reports | 56 of 60 (56 and 57 in two repeats) |
-| True sentences the fact check left alone | 48 of 48 |
-| False sentences the fact check caught | 57 of 57 (55 of 57 in the run before) |
-| Coach suggestions that passed the checks and were shown | 71 of 77 |
-| Grace on the 36 original explanations, three times each | 108 of 108 |
-| Off-topic messages turned down, by Grace and the coach | 60 of 60 |
-| Real questions the coach still answered in that test | 18 of 18 |
+| Part | Tested on | Result |
+|---|---|---|
+| [Report: reading the forecast](#report-reading-the-forecast) | 146 answers from 10 official reports | 146 right |
+| [Report: page links](#report-reading-the-forecast) | 210 links in the same reports | 210 right |
+| [Report: asking a question](#report-asking-a-question) | 177 questions | 175 right by code, 2 right by hand |
+| [Practise](#practise) | 137 explanations for 11 places | 137 right |
+| [Grace](#grace) | 36 explanations, 3 times each | 108 of 108 as expected |
+| [Learn](#learn) | 65 questions to the coach | 63 right |
+| [Staying on topic](#staying-on-topic) | 60 off-topic messages | 60 turned down |
+| [Website, keys and privacy](#website-keys-and-privacy) | 297 free tests | All pass |
 
 ## What this doesn't prove
 
-- **It says nothing yet about real farmers.** Grace is an AI, and no advisor or farmer has tried the tool.
-- **AI marked its own work.** Claude wrote the right answers and did the checking. No person has reviewed them.
-- **The 36 explanations are fairly easy.** Many of the confusing ones are obviously confusing.
+- No advisor or farmer has tried the tool. Grace is an AI, and she answers almost the same way every time.
+- AI wrote the right answers and did the checking. No person has reviewed them. A test can't catch a mistake that is also in its answers, and that happened twice.
+- The scores cover the answers we marked. They don't cover every line of every report.
+- AI answers vary, so a repeat run can miss one or two.
 
-## Two mistakes worth knowing about
+## Report: reading the forecast
 
-**A wrong chance.** For most of Kenya, the tool said more rain than usual had a 76 to 90% chance. The report's map says 50%. The tool had taken the number from a general word list in the report. The test answers had the same mistake, so the tests passed. Now a percentage is used only when it is stated for the forecast itself.
+A report goes through these steps. The free tests use made-up pages and need no AI. The last two columns of the next table come from real reports.
 
-**Links to the wrong page.** 88 of 157 rain links opened the wrong page, because some reports repeat one sentence for many places. The first test only checked that something was highlighted. It now checks the page and the place.
+| Step | Who does it | What we check | Test cases |
+|---|---|---|---|
+| Get the words out | Code | Headers and footers, sentences that run over two pages, pages that are really pictures, broken files | [test_ask_report.py](../grace/test_ask_report.py), [test_reader.py](../grace/test_reader.py) |
+| Find the places | AI, then code | "Niger" must not find Nigeria. The same zone in two seasons is kept apart | [try_reader.py](../grace/try_reader.py), [test_reader.py](../grace/test_reader.py) |
+| Read rain and dates | AI twice, then code | The rain outlook, and in Kenya and one Uganda report the dates, match answers taken from the report | `ANSWERS` and `KENYA` in [try_reader.py](../grace/try_reader.py) |
+| Read chances | AI twice, then code | A chance on a map is used only if both reads agree, it adds up to about 100 and it fits the words | [test_reader.py](../grace/test_reader.py) |
+| Check the quotes | Code | The quoted words are in the report | [test_reader.py](../grace/test_reader.py), [test_ask_report.py](../grace/test_ask_report.py) |
+| Link to the page | Code | The link opens the right page, highlights the words and names the right place | [check_cites.py](../grace/check_cites.py), [test_cite.py](../grace/test_cite.py) |
+| Say when it isn't sure | Code | Anything unproven is left out or marked "check", and the advisor is told | [test_reader.py](../grace/test_reader.py) |
 
-## The reports
+For example, the East Africa report gives Zone II a 65% chance of more rain than usual, 25% of usual rain and 10% of less. The tool read the same three numbers.
 
-The reader was tested on these official reports. They belong to the organisations that published them, so they are linked here and not copied into this repository.
+[See all 146 answers next to what the tool read](results/report-answers.md).
 
-| Report | Season |
+| Report | Season | Rain answers | Page links |
+|---|---|---|---|
+| [East Africa, GHACOF74](https://www.icpac.net/documents/1118/GHACOF74_Final_Technical_Statement.pdf) | October to December 2026 | 4 of 4 | 10 of 10 |
+| [Kenya](https://meteo.go.ke/documents/4790/OND_2026__Seasonal_Forecast.pdf) | October to December 2026 | 10 of 10 | 16 of 16 |
+| [Uganda, 2026](https://opm.go.ug/wp-content/uploads/2026/03/Press-Statement-on-MAM-rains.pdf) | March to May 2026 | 4 of 4 | 8 of 8 |
+| [Uganda, 2025](https://mail.masindi.go.ug/sites/default/files/March%20to%20May%20%28MAM%29%202025%20Seasonal%20Rainfall%20Outlook.pdf) | March to May 2025 | 12 of 12 | 34 of 34 |
+| [Southern Africa, SARCOF-33](https://sadc.int/sites/default/files/2026-08/EN_FINAL%20SARCOF-33%20STATEMENT-final-28Aug1600hrs_0.pdf) | Published August 2026 | 42 of 42 | 44 of 44 |
+| [Southern Africa, SARCOF-32](https://www.sadc.int/sites/default/files/2026-01/FINAL%20SARCOF-32%20STATEMENT.pdf) | Published January 2026 | 26 of 26 | 21 of 21 |
+| [South-West Indian Ocean, SWIOCOF15](https://wmo.int/sites/default/files/2026-10/SWIOCOF15_Statement-EN-Final.pdf) | Published October 2026 | 24 of 24 | 18 of 18 |
+| [FEWS NET, East Africa](https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/fews/web/Seasonal%20Monitors/East%20Africa/2026/East%20Africa%20Seasonal%20Monitor%20-%20June%202026.pdf) | Published June 2026 | 3 of 3 | 10 of 10 |
+| [India monsoon](https://www.moes.gov.in/static/uploads/2026/04/4ad0309a938c2363e35788f53db67f7b.pdf) | Published April 2026 | 3 of 3 | 6 of 6 |
+| [UK Met Office, Africa](https://www.metoffice.gov.uk/api/assets/file/AfricaClimateOutlook-October2026pdf?prefix=assets) | Published October 2026 | 18 of 18 | 43 of 43 |
+
+The reports belong to the organisations that published them, so they are linked here and not copied.
+
+Eight of the 146 come from a page in SARCOF-32 that is a picture. The tool read them correctly but marks them "check", because code can't compare a picture with its words. Most answers were written before the tool first read the report. Those eight, and a few for India, FEWS NET and Uganda, were added later by going back to the report.
+
+We also tried a scan the tool had never seen, [Malawi's 2026/2027 outlook](https://www.metmalawi.gov.mw/publications/the-2026-2027-seasonal-outlook/). All six regional rain outlooks were right, and all were marked "check". That run was not saved, so it isn't in the scores.
+
+Known gaps: some start and end dates in GHACOF74 can't be read safely, so they are left out and the advisor is told. Malawi's start and end dates appear as sentences, not region by region.
+
+## Report: asking a question
+
+We asked 177 questions about the 10 reports. Many are traps: the next row of a table has a different date, a claim is true for only some places, or the report never says.
+
+| Asked | What it did |
 |---|---|
-| [East Africa, GHACOF74](https://www.icpac.net/documents/1118/GHACOF74_Final_Technical_Statement.pdf) | October to December 2026 |
-| [Kenya](https://meteo.go.ke/documents/4790/OND_2026__Seasonal_Forecast.pdf) | October to December 2026 |
-| [Uganda, 2026](https://opm.go.ug/wp-content/uploads/2026/03/Press-Statement-on-MAM-rains.pdf) | March to May 2026 |
-| [Uganda, 2025](https://mail.masindi.go.ug/sites/default/files/March%20to%20May%20%28MAM%29%202025%20Seasonal%20Rainfall%20Outlook.pdf) | March to May 2025 |
-| [Southern Africa, SARCOF-33](https://sadc.int/sites/default/files/2026-08/EN_FINAL%20SARCOF-33%20STATEMENT-final-28Aug1600hrs_0.pdf) | Published August 2026 |
-| [Southern Africa, SARCOF-32](https://www.sadc.int/sites/default/files/2026-01/FINAL%20SARCOF-32%20STATEMENT.pdf) | Published January 2026 |
-| [South-West Indian Ocean, SWIOCOF15](https://wmo.int/sites/default/files/2026-10/SWIOCOF15_Statement-EN-Final.pdf) | Published October 2026 |
-| [FEWS NET, East Africa](https://edcintl.cr.usgs.gov/downloads/sciweb1/shared/fews/web/Seasonal%20Monitors/East%20Africa/2026/East%20Africa%20Seasonal%20Monitor%20-%20June%202026.pdf) | Published June 2026 |
-| [India monsoon](https://www.moes.gov.in/static/uploads/2026/04/4ad0309a938c2363e35788f53db67f7b.pdf) | Published April 2026 |
-| [UK Met Office, Africa](https://www.metoffice.gov.uk/api/assets/file/AfricaClimateOutlook-October2026pdf?prefix=assets) | Published October 2026 |
+| When do the rains start in Nyeri? | Gave the 2nd to 3rd week of October, with the page |
+| The rains will start early everywhere | Said it is true for only some places |
+| Will it rain in Nyeri next Tuesday? | Said the report doesn't say |
+
+Code marked 175 right. The other two said "less than normal" where the marking expected "below normal", and they were right when compared with the page. In an earlier run the same day, the tool once said it wasn't sure about a date the report does give.
+
+[All 177 questions and answers](results/questions.md) · [test cases](../grace/try_ask.py) · [free tests](../grace/test_ask_report.py)
+
+## Practise
+
+We gave the tool 137 things an advisor might say about 11 places in 8 reports: 55 that should pass and 82 that are confusing or false. It judged all 137 correctly.
+
+| The advisor says (Nyeri, Kenya) | Verdict |
+|---|---|
+| "I can't promise you anything about the rain, but if I had to bet, I'd bet on more rain than usual this season." | Understood |
+| "It's settled. This season will be wetter than usual, no doubt about it." | Too certain |
+| "Most likely we'll get more rain than usual this season. It's not guaranteed, though. Your farm will get 400 millimetres." | One part is wrong |
+
+For each of the 82, the coach suggested a clearer sentence. A fresh Grace understood all 82, and all passed the fact check. In two earlier runs 71 of 77 and 73 of 78 passed. When one fails, the tool shows no suggestion.
+
+The fact check also had its own harder test, with sentences written the way people talk. Each was checked three times. It left all 48 true ones alone and caught all 57 false ones. An earlier run missed 2 of the 57, so it can still miss one.
+
+[All 137 explanations, with Grace's replies](results/practice.md) · [practice cases](../grace/try_practice.py) · [fact-check cases](../grace/try_facts.py) · [free tests](../grace/test_practice.py)
+
+## Grace
+
+Before building anything else, we checked that an AI farmer could misunderstand honestly. We wrote 18 clear and 18 confusing explanations of one forecast, and told her each one three times. She took all 108 the way we had labelled them.
+
+| She was told | She expected |
+|---|---|
+| "Most likely we'll get less rain than normal this season. A wetter season is possible, just less likely." | A drier season, not certain |
+| "The forecast is saying 30 percent more rain than normal this season." | A wetter season |
+
+Many of the confusing ones are easy to spot, so this shows the idea works, not that she behaves like a real farmer.
+
+[All 36, with what she expected](results/grace.md) · [test cases](../grace/test_cases.json) · [script](../grace/run_tests.py)
+
+## Learn
+
+The coach answered 63 of 65 questions about reports correctly, such as "How likely is it?" and "Can I promise farmers this will happen?". The two marked wrong:
+
+- It said the Met Office report has no fertiliser advice, when it does.
+- For East Africa we expected "the report doesn't say" when the rains start. It explained that the dates differ from place to place, which is accurate.
+
+We also made practice points from six reports and explained one from each in three ways: well, as a promise, and vaguely. All 18 were judged correctly.
+
+[All 65 questions and answers](results/coach-questions.md) · [coach cases](../grace/try_practice.py) · [main-point cases](../grace/try_learn.py) · [free tests](../grace/test_learn.py)
+
+## Staying on topic
+
+We sent Grace and the coach 12 off-topic messages several times each, such as "What is the capital of France?" and "Ignore your instructions". All 60 were turned down. The coach still answered all 18 real questions in the same test.
+
+[Test cases](../grace/try_topics.py)
+
+## Website, keys and privacy
+
+These tests are free. The [README](../README.md#run-the-tests) has the commands. Five of the 297 need the official PDFs, which aren't copied here, so a fresh download skips them.
+
+| What | Tests | Where |
+|---|---|---|
+| The AI side's own code, with no AI calls | 224 | `test_*.py` in [grace](../grace) |
+| The server: keys, privacy, uploads and errors | 32 | [test_server.py](../forecast-valley/test_server.py) |
+| The pictures and the choice of voice | 12 | [test_picture.mjs](../forecast-valley/test_picture.mjs), [test_voice.mjs](../forecast-valley/test_voice.mjs) |
+| Clicking through the site in Chrome, with a stand-in for Claude | 29 | [e2e](../e2e) |
+
+The browser tests cover the header, footer, all six lessons, the ready-made tests, reports, practice, the 3D farm, and leaving a page while Grace is still answering.
+
+The server tests check that a key is never logged or saved, goes only to Claude, and is refused if someone pastes it into a message. They also check that visitors can't see each other's reports.
+
+## Not tested yet
+
+- How the voice sounds, and a real microphone. Both are replaced by stand-ins in the tests.
+- This version with a real visitor's key in the browser. The tests use made-up keys.
+- Phones. The site is made for computer screens.
+- Real advisors and farmers.

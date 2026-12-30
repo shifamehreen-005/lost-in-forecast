@@ -13,7 +13,9 @@ from datetime import datetime
 from pathlib import Path
 
 from claude import make_client
-from reader import _named, _squash, brief_for, find_places, read_report
+from pages import squash
+from brief import brief_for, find_places
+from reader import VERSION, read_report
 
 HERE = Path(__file__).parent
 A, NA, N, NB, B = "above", "normal_to_above", "normal", "normal_to_below", "below"
@@ -40,7 +42,9 @@ ANSWERS = {
     "fews_june2026": [("bimodal", OND, A, ""), ("western Kenya", ("2026-06", None), B, ""), ("Karamoja", ("2026-06", None), B, "")],
     # The three below were written before the reader first saw these reports. NONE: the report gives no lean, so none may be shown.
     "sarcof32": [(f"Zone {i}", ("2026-02", "2026-04"), r, "") for i, r in enumerate([NB, NA, NB, NB, NA, NA, NA, NA], 1)]
-              + [(f"Zone {i}", ("2026-04", "2026-06"), r, "") for i, r in enumerate([NB, NB, NA, NB, NA, NA, NB, B, NA, NA], 1)],
+              + [(f"Zone {i}", ("2026-04", "2026-06"), r, "") for i, r in enumerate([NB, NB, NA, NB, NA, NA, NB, B, NA, NA], 1)]
+              # Page 6 is a picture. The reader and these answers both missed it until 30 December 2026.
+              + [(f"Zone {i}", ("2026-03", "2026-05"), r, "") for i, r in enumerate([NB, NA, NB, NA, NB, NB, NA, NB], 1)],
     "swiocof15": [(w, OND, r, "") for w, r in [("South Africa", B), ("south-west Madagascar", B), ("South Malawi", NB), ("south-east Madagascar", NB), ("North Madagascar", N),
                                                ("Comoros", N), ("Tanzania", A), ("north Malawi", A), ("Seychelles", A), ("Mauritius", A), ("Réunion", A)]]
                + [(w, JFM, r, "") for w, r in [("North-east South Africa", B), ("Malawi", B), ("north Mozambique", NB), ("west Madagascar", NB), ("South-east Madagascar", N), ("Réunion", N),
@@ -65,11 +69,21 @@ KENYA = {"Nyeri": (A, "2nd to 3rd week of october", JAN), "Nairobi": (A, "2nd to
          "Turkana": (NA, "3rd to 4th week of october", "1st week of december")}
 
 
+def saved_reads() -> dict[str, dict]:
+    """The newest saved read of each report, by this version of the reader. Used by the other checks, so they cost less."""
+    found = {}
+    for run in sorted((HERE / "results").glob("reader-*.json")):
+        found |= {name: r["report"] for name, r in json.loads(run.read_text()).items() if r["report"].get("version") == VERSION}
+    if missing := sorted({p.stem for p in (HERE / "test_reports").glob("*.pdf")} - set(found)):
+        raise SystemExit(f"Run try_reader.py first. Not read yet: {', '.join(missing)}")
+    return found
+
+
 def mark_kenya(report: dict) -> dict:
     out = {"right": 0, "wrong": []}
     for county, (outlook, start, end) in KENYA.items():
         at = find_places(report, county)
-        row = next((t for t in report["times"] if _squash(county) in map(_squash, t["areas"])), None)
+        row = next((t for t in report["times"] if squash(county) in map(squash, t["areas"])), None)
         got = ([report["places"][i]["outlook"] for i in at], row and flat(row["starts"]), row and flat(row["ends"]))
         good = got == ([outlook], start, end) and report["places"][at[0]]["checked"]
         out["right"] += good
@@ -86,12 +100,12 @@ def matches(place: dict, words: str, months: tuple) -> bool:
         return False
     if words.startswith("Zone"):
         return flat(place["name"]).split(":")[0].split("(")[0].strip() == flat(words)
-    return bool(_named([place], words))
+    return bool(find_places({"places": [place]}, words))
 
 
 def mark(name: str, report: dict) -> dict:
     """Compare with the answers. The worst result is `wrong_but_checked`: a mistake shown as if it were safe."""
-    out = {"right": 0, "right_but_unchecked": [], "wrong_but_checked": [], "wrong_and_flagged": [], "missing": []}
+    out = {"right": 0, "right_from_picture": 0, "right_but_unchecked": [], "wrong_but_checked": [], "wrong_and_flagged": [], "missing": []}
     for words, months, right, start in ANSWERS[name]:
         found = [p for p in report["places"] if matches(p, words, months)]
         if right == NONE:  # right means no lean is shown for this area
@@ -107,6 +121,8 @@ def mark(name: str, report: dict) -> dict:
             label = f"{words} {months[0]}: {got} {p['starts']}".strip()
             if good and p["checked"]:
                 out["right"] += 1
+            elif good and p.get("pictured"):  # code can't check a picture, and the page says so
+                out["right_from_picture"] += 1
             else:
                 out["right_but_unchecked" if good else "wrong_but_checked" if p["checked"] else "wrong_and_flagged"].append(label)
     return out

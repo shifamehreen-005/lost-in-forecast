@@ -5,8 +5,15 @@ from types import SimpleNamespace
 
 import pytest
 
+import reader
 from compare import compare
-from reader import _chance_count, _how_likely, _map_chances, Checks, MapZone, MapZones, Places, PointCheck, Points, Source, WORDS, brief_for, clean_pages, find_places, no_lean_note, read_report, season_over, amount_slip, count, lean, make_cases, make_forecast, problem_with, terms_for
+from pages import clean_pages
+from brief import brief_for, find_places, no_lean_note
+from forecast import WORDS, _chance_count, _how_likely, count, lean, make_cases, make_forecast, terms_for
+from practice import amount_slip
+from quotes import Source
+from reader import Checks, MapZone, MapZones, Places, PointCheck, Points, _map_chances, problem_with, read_report
+from wording import season_over
 
 TEXT = "Zone II: In this zone (green), the prob-\nability for above normal\n category is 65%; the probabilities for the normal and below normal categories are 25% and \n10%, respectively."
 QUOTE = "the probability for above normal category is 65%; the probabilities for the normal and below normal categories are 25% and 10%, respectively."
@@ -271,7 +278,7 @@ def test_the_forecast_can_be_named_after_the_advisors_county():
 
 # ---- Reports that repeat the same words for many places ---------------------------------------
 
-TABLE = ["Ghana Rainfall Likely to be wetter than normal\nSomalia Temperature Hot Rainfall Likely to be wetter than normal\nSouth Sudan Rainfall Likely to be wetter than normal",
+REPEATS = ["Ghana Rainfall Likely to be wetter than normal\nSomalia Temperature Hot Rainfall Likely to be wetter than normal\nSouth Sudan Rainfall Likely to be wetter than normal",
          "Mali Rainfall Climatological odds\nSudan Rainfall Likely to be wetter than normal\nKenya Temperature Hot\nRainfall Likely to be wetter than normal Likely to be wetter than normal\nUganda Rainfall none"]
 NAMES_ = ["Ghana", "Somalia", "South Sudan", "Sudan", "Mali", "Kenya (north)", "Uganda"]
 SAME = "Likely to be wetter than normal"
@@ -279,12 +286,12 @@ SAME = "Likely to be wetter than normal"
 
 @pytest.mark.parametrize("name, page, starts, times", [("Kenya (north)", 2, "Kenya", 2), ("Sudan", 2, "Sudan", 1), ("South Sudan", 1, "South Sudan", 1), ("Ghana", 1, "Ghana", 1)])
 def test_a_repeated_sentence_is_cited_from_the_places_own_row(name, page, starts, times):
-    cite, at = Source(TABLE).row_for(SAME, name, "", NAMES_)
+    cite, at = Source(REPEATS).row_for(SAME, name, "", NAMES_)
     assert at == page and cite.startswith(starts) and cite.count(SAME) == times
 
 
 def test_a_repeated_sentence_with_no_row_for_the_place_is_not_cited():
-    assert Source(TABLE).row_for(SAME, "Uganda", "", NAMES_) is None
+    assert Source(REPEATS).row_for(SAME, "Uganda", "", NAMES_) is None
 
 
 def test_the_same_zone_name_in_two_seasons_is_told_apart_by_its_areas():
@@ -426,5 +433,171 @@ def test_a_chance_that_is_not_a_round_ten_uses_twenty_seasons():
 
 def test_a_sum_is_not_called_the_reports_own_number():
     quote = "On the map: above normal 35%, normal 40%, below normal 25%."
-    assert "Adding the map's numbers gives a chance of 75%" in _how_likely({"how_likely": "75%", "how_likely_quote": quote})
-    assert "The report puts the chance at 40%" in _how_likely({"how_likely": "40%", "how_likely_quote": quote})
+    for chance in ("75%", "40%"):  # a sum and a single number read the same way, so two places can be compared
+        said = _how_likely({"how_likely": chance, "how_likely_quote": quote})
+        assert "The map gives wetter 35%, usual 40% and drier 25%." in said and "75%" not in said
+
+
+def test_the_coach_says_what_a_summed_chance_is_a_chance_of():
+    place = WORDED | {"below": None, "checked": True, "how_likely": "75%", "how_likely_quote": "On the map: above normal 35%, normal 40%, below normal 25%."}
+    example = make_forecast({"title": "T", "issued_by": "O", "period": "", "normal_means": ""}, place)["chance_example"]
+    assert example == "Think of twenty seasons like this one. About 15 of them would bring the usual rain, or more than usual."
+
+
+# ---- What the first screen must not leave out ------------------------------------------------
+
+def test_a_forecast_for_the_whole_country_says_where_it_differs():
+    whole = WORDED | {"name": "India (the country as a whole)", "covers": "", "outlook": "below", "quote": "Rain over the country is most likely to be below normal.", "timing_quote": ""}
+    south = WORDED | {"name": "Some areas over South Peninsular India", "covers": "", "outlook": "normal_to_above", "timing_quote": "",
+                      "quote": "some areas over South Peninsular India, where normal to above-normal rainfall is likely"}
+    text = whole["quote"] + " This holds except in " + south["quote"] + "."
+    brief = brief_for(read([whole, south], [], text), 0)
+    first = brief["lines"][0]
+    assert first["say"] == "Some areas over South Peninsular India may get the usual rain, or more than usual."
+    assert first["quote"] == south["quote"] and first["page"] == 1
+    assert not [x for x in brief_for(read([whole, south], [], text), 1)["lines"] if x["key"] == "differs"]  # the south itself needs no such line
+    later = south | {"first_month": "2026-10", "last_month": "2026-12"}
+    assert not [x for x in brief_for(read([whole, later], [], text), 0)["lines"] if x["key"] == "differs"]  # another season is not an exception
+
+
+LONG = {"topic": "advice", "say": "Plant slow-maturing maize, as rains may last longer.", "area": "", "quote": "plant long-maturing maize suited to extended rainfall"}
+
+
+def spread_brief(spread, quote_has_it=True):
+    row = ROW | {"spread": spread, "quote": ROW["quote"] + (f" {spread}" if quote_has_it else "")}
+    report = read([COUNTIES], [LONG], COUNTY_TEXT.replace("into January Fair", "into January Poor to Fair") + " Farmers should " + LONG["quote"] + ".", times=[row])
+    return brief_for(report, 0, "Kitui")
+
+
+@pytest.mark.parametrize("quote_has_it", [True, False])  # the AI may stop its quote at the last date
+def test_poorly_spread_rain_is_on_the_first_screen(quote_has_it):
+    brief = spread_brief("Poor to Fair", quote_has_it)
+    assert [x["key"] for x in brief["lines"]] == ["start", "spread"]
+    assert "poor to fair" in brief["lines"][1]["say"] and "Poor to Fair" in brief["lines"][1]["quote"]
+    advice = next(x for x in brief["more"] if x["key"] == "advice")
+    assert "whole report" in advice["area"]  # general advice for a long season must not look like advice for this county
+
+
+def test_a_spread_the_report_does_not_give_is_never_shown():
+    brief = spread_brief("Good")
+    assert not [x for x in brief["lines"] + brief["more"] if x["key"] == "spread"]
+
+
+def test_an_exception_in_the_name_does_not_hide_the_list_of_counties():
+    kenya = {"name": "Most of Kenya (except Turkana)", "covers": "Baringo, Nyeri and Wajir Counties"}
+    assert find_places({"places": [kenya]}, "Nyeri") == [0] and find_places({"places": [kenya]}, "Turkana") == []
+
+
+# ---- Forecasts a PDF's text leaves out -------------------------------------------------------
+
+def test_a_forecast_line_that_repeats_on_many_pages_is_kept():
+    dry = "Increased chances of below-normal rainfall."
+    pages = [f"Outlook {n}\nZone 1: The north.\n{dry}\nZone 2: The south.\n{dry}\nPage {n}" for n in range(1, 5)]
+    assert clean_pages(pages) == [f"Zone 1: The north.\n{dry}\nZone 2: The south.\n{dry}"] * 4
+
+
+PICTURED = WORDED | {"name": "Zone 5", "covers": "Most of Madagascar", "period": "June to August 2026", "first_month": "2026-06", "last_month": "2026-08", "outlook": "normal_to_below",
+                     "quote": "Normal rainfall with increased chances of below-normal rainfall", "starts": "", "ends": "", "timing_quote": "", "page": 4}
+
+
+def read_with_picture(monkeypatch, *reads, page_text="JUNE-JULY-AUGUST 2026"):
+    """A PDF whose fourth page is a picture. `reads` are what the AI sees there, one list for each look."""
+    pages, left = [p + "\n" + "Background. " * 40 for p in clean_pages(UGANDA)] + [page_text], list(reads)
+    monkeypatch.setattr(reader, "pages_of", lambda data, kind: pages)
+    monkeypatch.setattr(reader, "picture_pages", lambda data: ((4, b"jpeg"),))
+    monkeypatch.setattr(reader, "_map_pages", lambda *_: [])
+    text_ai = fake_ai([WORDED], [FLOOD]).messages.parse
+
+    def parse(output_format, **asked):
+        if output_format is not reader.PicturePlaces:
+            return text_ai(output_format, **asked)
+        return SimpleNamespace(stop_reason="end_turn", parsed_output=reader.PicturePlaces(places=left.pop(0)))
+    return read_report(b"%PDF", "application/pdf", SimpleNamespace(messages=SimpleNamespace(parse=parse)))
+
+
+def test_a_forecast_printed_inside_a_picture_is_found_and_marked_to_check(monkeypatch):
+    report = read_with_picture(monkeypatch, [PICTURED], [PICTURED])
+    at = find_places(report, "Madagascar")
+    assert [(report["places"][i]["outlook"], report["places"][i]["page"], report["places"][i]["checked"]) for i in at] == [("normal_to_below", 4, False)]
+    assert "picture on page 4" in " ".join(brief_for(report, at[0])["warnings"])
+    assert "picture" not in " ".join(brief_for(report, 0)["warnings"])
+
+
+def test_a_picture_read_two_ways_is_not_used_but_the_advisor_is_told(monkeypatch):
+    report = read_with_picture(monkeypatch, [PICTURED], [PICTURED | {"outlook": "above"}])
+    assert not find_places(report, "Madagascar")
+    assert "Zone 5" in " ".join(report["warnings"])
+
+
+def test_a_place_only_one_look_at_the_picture_found_is_not_lost_silently(monkeypatch):
+    assert "Zone 5" in " ".join(read_with_picture(monkeypatch, [PICTURED], [])["warnings"])
+
+
+def test_a_forecast_the_text_already_has_is_not_listed_twice(monkeypatch):
+    twice = PICTURED | {k: WORDED[k] for k in ("name", "first_month", "last_month", "outlook")}
+    assert len(read_with_picture(monkeypatch, [twice], [twice])["places"]) == 1
+
+
+# ---- Scans ----------------------------------------------------------------------------------
+
+
+def test_a_scan_says_which_page_to_check_and_is_never_called_checked(monkeypatch):
+    def parse(output_format, **_):
+        if output_format is reader.ScanPlaces:
+            out = output_format(title="Outlook", issued_by="Office", issued="", normal_means="", times=[], places=[WORDED | {"page": 2}])
+        else:
+            out = reader.ScanPoints(points=[FLOOD | {"page": 3}, FLOOD | {"page": 9, "say": "Dig drains.", "quote": "Farmers should dig drains.", "topic": "advice"}])
+        return SimpleNamespace(stop_reason="end_turn", parsed_output=out)
+
+    monkeypatch.setattr(reader, "pages_of", lambda data, kind: [])
+    monkeypatch.setattr(reader, "page_count", lambda data, kind: 3)
+    report = read_report(b"scan", "application/pdf", SimpleNamespace(messages=SimpleNamespace(parse=parse)))
+    brief = brief_for(report, 0)
+    assert (brief["main"]["page"], brief["main"]["checked"]) == (2, False)
+    shown = {x["key"]: (x["page"], x["checked"]) for x in brief["lines"] + brief["more"]}
+    assert shown == {"start": (2, False), "end": (2, False), "risks": (3, False), "advice": (None, False)}
+
+
+def test_a_pdf_whose_pages_cannot_be_drawn_is_still_read_from_its_words(monkeypatch):
+    monkeypatch.setattr(reader, "pages_of", lambda data, kind: clean_pages([UGANDA[0], UGANDA[1] + "\nSee the rainfall map.", UGANDA[2]]))
+    report = read_report(b"%PDF that only one of the two PDF tools can open", "application/pdf", fake_ai([WORDED], [FLOOD]))
+    assert [p["name"] for p in report["places"]] == ["North Region"]
+
+
+# ---- Words and percentages together ---------------------------------------------------------
+
+BOTH = "Normal to below normal rains are likely: 25% above, 40% normal and 35% below normal."
+
+
+@pytest.mark.parametrize("second_words, may_say_drier", [("normal_to_below", True), ("normal", False)])
+def test_the_reports_own_words_are_right_too_when_it_also_gives_percentages(second_words, may_say_drier):
+    place = WORDED | {"outlook": "normal_to_below", "below": [35], "normal": [40], "above": [25], "quote": BOTH, "timing_quote": "", "starts": "", "ends": ""}
+    again = [{"outlook": second_words, "below": [35], "normal": [40], "above": [25]}]
+    report = read([place], [], text=f"North Region (Districts: Gulu, Lira)\n{BOTH}", second=again)
+    key = make_forecast(report, report["places"][0])["answer_key"]
+    assert compare("normal", "likely", key) == "match"
+    assert (compare("drier", "likely", key) == "match") is may_say_drier
+    assert compare("wetter", "likely", key) == "wrong_direction"
+
+
+def both(worded, below, normal, above):
+    """The answer key for a report that says it in words and in percentages."""
+    place = WORDED | {"outlook": "normal", "worded": worded, "below": below, "normal": normal, "above": above, "checked": True}
+    return make_forecast({"title": "T", "issued_by": "M", "period": "", "normal_means": ""}, place)
+
+
+@pytest.mark.parametrize("worded, shares, wrong", [("normal_to_below", (25, 40, 35), "drier"), ("normal_to_above", (35, 40, 25), "wetter")])
+def test_words_that_go_against_the_percentages_never_make_a_wrong_season_right(worded, shares, wrong):
+    key = both(worded, *shares)["answer_key"]
+    assert compare("normal", "likely", key) == "match" and compare(wrong, "likely", key) == "wrong_direction"
+
+
+def test_the_reports_words_are_right_even_when_its_top_two_chances_are_close():
+    key = both("normal_to_below", 38, 40, 22)["answer_key"]
+    assert [compare(e, s, key) for e, s in (("normal", "likely"), ("drier", "likely"), ("unsure", "unsure"), ("wetter", "likely"), ("drier", "certain"))] \
+        == ["match", "match", "match", "wrong_direction", "too_certain"]
+
+
+def test_saying_normal_is_not_a_trick_case_when_the_report_says_it_too():
+    assert "report-nothing" not in {c["id"] for c in make_cases(both("normal_to_below", 45, 35, 20))}
+    assert "report-nothing" in {c["id"] for c in make_cases(both("below", 45, 35, 20))}

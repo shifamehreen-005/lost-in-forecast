@@ -1,24 +1,27 @@
 // Runs the page. Practice with Grace is the main mode; Learn is the helper beside it.
 // Both views (Simple and 3D) show the same moment: `now` holds it, and show() draws it.
-import { F, GROUPS, WETTER, kinds, layout, pickSeason, seasons } from './picture.js';
-import { choice, choiceKey, getLibrary } from './forecast.js';
-import { hasKey, keyHeader, refused, setUpKey } from './key.js';
-import { drawReport, onReport } from './report.js';
+import { F, GROUPS, LESSON, WETTER, kinds, layout, pickSeason, seasons } from './picture.js';
+import { askCoach, choice, choiceKey, correctIt, explainForecast, getLibrary, tellPoint } from './forecast.js';
+import { setUpKey } from './key.js';
+import { drawReport, onReport, forPlace } from './report.js';
 import { reportLessons } from './lessons.js';
 import { stopWalk, briefOf, proof } from './explain.js';
-import { HABITS, TEACHES, inOrder } from './habits.js';
+import { HABITS, habitOf, inOrder } from './habits.js';
+import { speech } from './voice.js';
 import { drawAbout } from './about.js';
 import { addFooters } from './footer.js';
 import { makeTests, testName } from './tests.js';
 import { makePanels } from './panels.js';
+import { $, el, button } from './dom.js';
 import { makePicture, belief, face, forecastPic } from './simple.js';
 
-const $ = (id) => document.getElementById(id);
 const drawPicture = makePicture($('picture'));
 const now = { mode: 'practice', phase: 'ask', heard: null, coachReady: false };
 const L = { lesson: 0, part: 0, sort: 0, wet: 3, last: null, dry: 0, rain: 0, same: 0, group: 0, trap: 2 };
 const X = { all: [], list: [], at: 0, guess: null, right: 0, done: 0 }; // the 36 examples
 const FULL = ['about', 'tech', 'report']; // pages that use the whole screen
+let study = null; // the report whose main points are being practised, or null for one place's rain forecast
+const point = () => (study && !testing ? study.points[study.at] : null);
 let stage = null, view = 'simple', turn = 0, voiceOn = false;
 
 const EXPECTS = { wetter: 'a wetter season', drier: 'a drier season', normal: 'a usual season', unsure: "She can't tell yet" };
@@ -28,31 +31,22 @@ const HEART = { match: 'You gave her the likely side and left room for surprise.
 const safe = (text) => { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function post(path, body) {
-  if (hasKey(JSON.stringify(body))) throw new Error('That looks like an API key. Delete it from your message, and use the key button at the top.');
-  const headers = { 'Content-Type': 'application/json', ...(await keyHeader()) }; let r;
-  try { r = await fetch(path, { method: 'POST', headers, body: JSON.stringify({ ...choice(), ...body }) }); } catch { throw new Error("Grace can't hear you right now. Check that the server is running, then try again."); }
-  const data = await r.json().catch(() => ({}));
-  if (data.key) refused(data.error);
-  if (!r.ok) throw new Error(data.error || 'Grace is only here when the site is started with server.py.');
-  return data;
-}
-
 /* What Grace says, in either view */
 function graceSays() {
-  if (now.mode === 'learn' && L.lesson === 5 && X.guess !== null) { const g = X.list[X.at].grace; return g ? `<div class="thinks">${belief(g.expects)}${g.expects === 'unsure' ? 'What should I expect?' : safe('I expect ' + EXPECTS[g.expects])}</div>${safe(g.reply)}` : ''; }
+  if (now.mode === 'learn' && L.lesson === LESSON.examples && X.guess !== null) { const g = X.list[X.at].grace; return g ? `<div class="thinks">${belief(g.expects)}${g.expects === 'unsure' ? 'What should I expect?' : safe('I expect ' + EXPECTS[g.expects])}</div>${safe(g.reply)}` : ''; }
   if (now.mode !== 'practice') return '';
   if (now.phase === 'listening') return 'Mm, let me think about that…';
-  if (!now.heard) return 'What does the season look like for my coffee?';
-  const a = now.heard.answer;
+  if (!now.heard) return safe(point()?.question || 'What does the season look like for my coffee?');
+  const a = now.heard.answer; if (now.heard.point) return safe(a.reply);
   return `<div class="thinks">${belief(a.expects)}${a.expects === 'unsure' ? 'What should I expect?' : safe('I expect ' + EXPECTS[a.expects])}</div>${safe(a.reply)}`;
 }
+const graceIsHere = () => [LESSON.groups, LESSON.examples].includes(L.lesson); // the two lessons that show her, in 3D
 const moodOf = (a, verdict) => (a.expects === 'wetter' || verdict === 'match' ? 'happy' : verdict === 'too_certain' ? 'worried' : 'confused');
 
 /* Simple view */
 function showSimple() {
   if (FULL.includes(now.mode)) return;
-  const learn = now.mode === 'learn', example = learn && L.lesson === 5; $('picture').hidden = !learn || example; $('talk').hidden = !example; $('flat').hidden = !learn;
+  const learn = now.mode === 'learn', example = learn && L.lesson === LESSON.examples; $('picture').hidden = !learn || example; $('talk').hidden = !example; $('flat').hidden = !learn;
   if (example) {
     const c = X.list[X.at], g = c?.grace, m = !g ? 'calm' : g.understood ? 'calm' : g.expects === 'wetter' ? 'happy' : g.expects === 'drier' ? 'worried' : 'confused';
     $('talk').innerHTML = c ? `<div class="person">${face('advisor')}<div class="bubble">${safe(c.explanation)}</div></div>` + (X.guess !== null && g ? `<div class="person">${face('grace', m)}<div class="bubble">${graceSays()}</div></div>` : '') : ''; return;
@@ -64,14 +58,14 @@ function showSimple() {
 function show3d(what) {
   const { grace, advisor, coach } = stage.people, h = now.heard;
   $('says').innerHTML = graceSays(); $('says').hidden = !$('says').innerHTML || (what === 'coach' && innerWidth <= 860); // on a phone Grace is out of the picture here
-  $('tagAdvisor').hidden = now.mode !== 'practice'; $('tagCoach').hidden = false; $('tagGrace').hidden = now.mode === 'learn' && ![3, 5].includes(L.lesson);
-  grace.root.visible = now.mode === 'practice' || [3, 5].includes(L.lesson); // no half-cut Grace at the edge of a lesson
+  $('tagAdvisor').hidden = now.mode !== 'practice'; $('tagCoach').hidden = false; $('tagGrace').hidden = now.mode === 'learn' && !graceIsHere();
+  grace.root.visible = now.mode === 'practice' || graceIsHere(); // no half-cut Grace at the edge of a lesson
   if (now.mode === 'learn') {
     const d = layout(L);
     [['la', 'a'], ['lb', 'b'], ['lc', 'c']].forEach(([id, k]) => { $(id).hidden = !d.labels[k]; $(id).textContent = d.labels[k]?.text || ''; });
-    stage.diagrams.show(d); stage.world.setWeather('calm'); stage.shoot([3, 5].includes(L.lesson) ? 'reacts' : 'lesson'); coach.pose('point'); coach.talk(2.5); coach.boards(false);
-    if (L.lesson === 3) stage.moment(F.three ? 'ready' : ['wait', 'confused', 'plant'][L.group]);
-    if (L.lesson === 5) { const g = X.guess !== null && X.list[X.at].grace; stage.moment(!g ? 'ready' : g.understood ? 'wait' : g.expects === 'wetter' ? 'plant' : g.expects === 'drier' ? 'worried' : 'confused'); }
+    stage.diagrams.show(d); stage.world.setWeather('calm'); stage.shoot(graceIsHere() ? 'reacts' : 'lesson'); coach.pose('point'); coach.talk(2.5); coach.boards(false);
+    if (L.lesson === LESSON.groups) stage.moment(F.three ? 'ready' : ['wait', 'confused', 'plant'][L.group]);
+    if (L.lesson === LESSON.examples) { const g = X.guess !== null && X.list[X.at].grace; stage.moment(!g ? 'ready' : g.understood ? 'wait' : g.expects === 'wetter' ? 'plant' : g.expects === 'drier' ? 'worried' : 'confused'); }
     return;
   }
   ['la', 'lb', 'lc'].forEach((id) => { $(id).hidden = true; });
@@ -87,7 +81,7 @@ function show3d(what) {
     stage.moment(a.expects === 'wetter' ? 'plant' : verdict === 'match' ? 'settle' : a.expects === 'drier' ? 'worried' : 'confused');
   } else { // the advisor turns to the coach
     stage.shoot('coach'); stage.face('coach');
-    if (now.coachReady) { coach.pose('point'); coach.boards(true); coach.talk(4); advisor.pose('listen'); } else { coach.pose('think'); advisor.pose('ask'); advisor.talk(1.5); }
+    if (now.coachReady) { coach.pose('point'); coach.boards(!h.point); coach.talk(4); advisor.pose('listen'); } else { coach.pose('think'); advisor.pose('ask'); advisor.talk(1.5); }
   }
 }
 function show(what) { if (view === '3d' && stage) show3d(what); else showSimple(); }
@@ -106,36 +100,52 @@ const para = (text) => `<p>${safe(text)}</p>`;
 const expects = (a) => (a.expects === 'unsure' ? EXPECTS.unsure : EXPECTS[a.expects][0].toUpperCase() + EXPECTS[a.expects].slice(1) + SURE[a.how_sure]);
 
 const youMsg = (words, test) => say('you', (test ? `<small>Test: ${safe(testName(test))}</small>` : '') + safe(words));
-const graceMsg = ({ answer: a, verdict }) => say('grace', `${para(a.reply)}<p class="hint">${belief(a.expects)}<span>${safe(expects(a))}.</span></p>`, moodOf(a, verdict));
+const graceMsg = ({ answer: a, verdict, point: p }) => p ? say('grace', para(a.reply), verdict === 'match' ? 'happy' : 'confused') : say('grace', `${para(a.reply)}<p class="hint">${belief(a.expects)}<span>${safe(expects(a))}.</span></p>`, moodOf(a, verdict));
 /** Mark the words that caused it inside the advisor's own message, so there is less to read. */
 function markWords(words) {
   const box = [...$('thread').querySelectorAll('.msg.you .text')].pop(), node = [...(box?.childNodes || [])].find((n) => n.nodeType === 3 && n.data.toLowerCase().includes(words.toLowerCase())); if (!node) return false;
   const hit = node.splitText(node.data.toLowerCase().indexOf(words.toLowerCase())), m = document.createElement('mark'); hit.splitText(words.length); hit.replaceWith(m); m.append(hit); return true;
 }
-function coachMsg({ words, test, verdict, coach: c }) {
-  if (verdict === 'match') return say('coach', `<p><b>${TITLE.match}.</b></p>`);
+function coachMsg({ words, test, verdict, point: p, coach: c }) {
+  if (verdict === 'match') { const m = say('coach', `<p><b>${TITLE.match}.</b> ${safe(p ? c.problem : '')}</p>`); if (p) nextPoint(m); return m; }
   if (!c) return null;
-  const marked = c.cause_words && markWords(c.cause_words), m = say('coach', `<p><b>${TITLE[verdict]}.</b> ${safe(c.problem || HEART[verdict])}</p>${c.cause_words && !marked ? `<p>The words that did it: “${safe(c.cause_words)}”</p>` : ''}`), row = document.createElement('div'); row.className = 'starts';
-  const add = (name, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.onclick = () => act(b); row.append(b); };
+  const marked = c.cause_words && markWords(c.cause_words), m = say('coach', `<p><b>${p ? (c.cause_words ? 'One part is wrong' : 'She did not get it yet') : TITLE[verdict]}.</b> ${safe(c.problem || HEART[verdict])}</p>${c.cause_words && !marked ? `<p>The words that did it: “${safe(c.cause_words)}”</p>` : ''}`), row = el('div', '', 'starts');
+  const add = (name, act) => { const b = button(name, '', () => act(b)); row.append(b); };
   if (!test) add('Try again', () => { $('words').value = words; grow(); $('words').focus(); });
-  if (c.better_sentence) add('Show me a clearer way', (b) => { const p = document.createElement('p'); p.className = 'quote'; p.textContent = `“${c.better_sentence}”`; row.before(p); b.remove(); p.scrollIntoView({ block: 'nearest' }); });
+  if (c.better_sentence) add('Show me a clearer way', (b) => { const p = el('p', `“${c.better_sentence}”`, 'quote'); row.before(p); b.remove(); p.scrollIntoView({ block: 'nearest' }); });
   if (row.children.length) m.querySelector('.text').append(row); toEnd(); return m;
 }
 
 /* Tries are kept in this tab only, so a refresh doesn't lose them. Closing the tab clears them. */
 let tries = []; const recall = () => { try { tries = JSON.parse(sessionStorage.getItem('tries-' + choiceKey())) || []; } catch { tries = []; } };
 const SHORT = { match: 'Understood', wrong_direction: 'Heard something else', too_certain: 'Too certain', unsure: 'Not sure', wrong_amount: 'One part is wrong' };
-function keep(entry) { if (entry) tries.push(entry); try { sessionStorage.setItem('tries-' + choiceKey(), JSON.stringify(tries)); } catch { /* private window */ } listTries(); }
+function keep(list = tries, key = choiceKey()) {
+  try { sessionStorage.setItem('tries-' + key, JSON.stringify(list)); } catch { /* private window */ }
+  listTries();
+}
 /* Ready-made tests stay on the Tests page, so an advisor's own practice holds only their own words. */
-const mine = () => tries.filter((t) => !!t.test === testing);
+const mine = () => (point() ? study.tries[study.at] || [] : tries.filter((t) => !!t.test === testing));
+/* The report's main points: pick one, explain it, go to the next. */
+const done = (i) => (study.tries[i] || []).some((t) => t.verdict === 'match');
+function pickPoint(i) { if (busy) return; study.at = i; $('words').value = ''; $('tellError').textContent = ''; drawThread(); ready(true); if (mine().length) toEnd(); }
+function drawPointList() {
+  const list = $('pointList'); list.hidden = !point(); list.replaceChildren(); if (!point()) return;
+  study.points.forEach((p, i) => { const li = el('li'), b = button((done(i) ? '\u2713 ' : '') + p.topic, 'link', () => pickPoint(i)); if (done(i)) b.setAttribute('aria-label', `${p.topic}, done`); if (i === study.at) b.setAttribute('aria-current', 'true'); li.append(b); list.append(li); });
+}
+function nextPoint(m) {
+  const next = study.points.findIndex((_, i) => !done(i)); if (next < 0) { m.querySelector('.text').insertAdjacentHTML('beforeend', '<p>That was every point in the report. Well done.</p>'); return; }
+  const row = el('div', '', 'starts'); row.append(button(`Next: ${study.points[next].topic}`, '', () => pickPoint(next))); m.querySelector('.text').append(row); toEnd();
+}
 function drawThread() { opening(); mine().forEach((t) => { youMsg(t.words, t.test); graceMsg(t); coachMsg(t); }); listTries(); }
-function listTries() { $('newChat').hidden = testing || !mine().length; $('showForecast').hidden = $('showExample').hidden = testing; }
-function opening() { $('thread').replaceChildren(); say('grace', '<p>What does the season look like for my coffee?</p>'); $('thread').scrollTop = 0; }
+function listTries() { $('newChat').hidden = testing || !mine().length; $('showForecast').hidden = testing; $('showExample').hidden = testing || !!point(); $('showForecast').textContent = point() ? 'Remind me of the point' : 'Show me the forecast'; }
+function opening() { $('thread').replaceChildren(); drawPointList(); say('grace', para(point()?.question || 'What does the season look like for my coffee?')); $('thread').scrollTop = 0; }
 /* Help waits until it is asked for, so people try in their own words first. */
-$('showForecast').onclick = async () => { const b = briefOf(await getLibrary()); say('coach', `<p><b>${safe(b.head)}.</b> ${safe(b.sure)}</p><div class="pic">${forecastPic()}</div>`); };
+$('showForecast').onclick = async () => {
+  const p = point(); if (p) { const m = say('coach', `${para(p.say)}${p.place ? `<p class="fine">${safe(forPlace(p.place))}</p>` : ''}`); m.querySelector('.text').append(proof(study.id, p)); toEnd(); return; }
+  const b = briefOf(await getLibrary()); say('coach', `<p><b>${safe(b.head)}.</b> ${safe(b.sure)}</p><div class="pic">${forecastPic()}</div>`); };
 $('showExample').onclick = () => {
-  const m = say('coach', '<p>You could start with:</p>'), row = document.createElement('div'); row.className = 'starts';
-  [F.lead === 'Higher chance than normal' ? 'This season has a higher chance than normal of' : 'Most likely this season will be', ...(F.n ? [`Think of ${F.n === 20 ? 'twenty' : 'ten'} seasons like this one.`] : []), 'Nobody can promise the rain, but'].forEach((t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t.replace(/\.$/, '') + '…'; b.onclick = () => { $('words').value = t + ' '; grow(); $('words').focus(); }; row.append(b); });
+  const m = say('coach', '<p>You could start with:</p>'), row = el('div', '', 'starts');
+  [F.lead === 'Higher chance than normal' ? 'This season has a higher chance than normal of' : 'Most likely this season will be', ...(F.n ? [`Think of ${F.n === 20 ? 'twenty' : 'ten'} seasons like this one.`] : []), 'Nobody can promise the rain, but'].forEach((t) => row.append(button(t.replace(/\.$/, '') + '…', '', () => { $('words').value = t + ' '; grow(); $('words').focus(); })));
   m.querySelector('.text').append(row); toEnd();
 };
 
@@ -151,39 +161,49 @@ $('tell').onsubmit = (e) => { e.preventDefault(); const words = $('words').value
 async function tell(words, test) {
   if (busy) return;
   const id = ++turn, here = () => id === turn && now.mode === 'practice';
-  busy = true; $('tellError').textContent = ''; $('replay').hidden = true; running = test || null; testError = null; grow(); youMsg(words, test); tests.draw();
+  const about = test ? null : study, at = about?.at, stillShown = () => !!test === testing && sent.isConnected && log === tries && (!!test || (study === about && (!about || study.at === at)));
+  const log = tries, key = choiceKey(), forecast = choice(); // another region may be chosen before the answer comes
+  busy = true; $('tellError').textContent = ''; $('replay').hidden = true; running = test || null; testError = null; grow(); const sent = youMsg(words, test); tests.draw();
   Object.assign(now, { phase: 'listening', heard: null, coachReady: false }); show();
-  let wait1 = typing('grace');
+  let dots = typing('grace');
+  const settle = () => { dots?.remove(); dots = null; };
+  const turnToCoach = (ms) => wait(ms).then(() => { if (here()) { now.phase = 'coach'; show('coach'); } });
   try {
-    const got = await post('/api/explain', { explanation: words }), a = got.answer, good = got.verdict === 'match';
-    wait1.remove(); wait1 = null;
-    if (here()) Object.assign(now, { heard: { ...got, words }, phase: 'heard' });
-    const entry = { words, test, answer: a, verdict: got.verdict, terms: got.terms, coach: null }; running = null; keep(entry); tests.draw(); graceMsg(entry);
-    if (here()) { show('react'); $('replay').hidden = false; } readAloud(a.reply);
-    if (good) coachMsg(entry);
-    else {
-      // Ask straight away, but in 3D let Grace finish her moment before the advisor turns to the coach.
-      wait1 = typing('coach');
-      const turned = wait(view === '3d' ? 3400 : 500).then(() => { if (here()) { now.phase = 'coach'; show('coach'); } });
-      const [c] = await Promise.all([post('/api/coach', { explanation: words, answer: a }), turned]);
-      wait1.remove(); wait1 = null; if (here()) { now.coachReady = true; show('coach'); }
-      entry.coach = c; keep(); coachMsg(entry);
+    if (about) {
+      const got = await tellPoint(about.id, at, words), verdict = got.good ? 'match' : 'unsure', answer = { reply: got.reply, expects: 'unsure', how_sure: 'unsure' };
+      const entry = { words, point: true, answer, verdict, coach: { problem: got.note, cause_words: got.words, better_sentence: got.better } };
+      settle(); (about.tries[at] ||= []).push(entry);
+      if (here()) { Object.assign(now, { heard: { words, answer, verdict, point: true }, phase: 'heard', coachReady: true }); show('react'); }
+      if (stillShown()) { drawPointList(); listTries(); graceMsg(entry); coachMsg(entry); }
+      readAloud(got.reply); if (!got.good) turnToCoach(view === '3d' ? 3400 : 0);
+    } else {
+      const got = await explainForecast(words), a = got.answer;
+      settle();
+      if (here()) Object.assign(now, { heard: { ...got, words }, phase: 'heard' });
+      const entry = { words, test, answer: a, verdict: got.verdict, coach: null }; running = null; log.push(entry); keep(log, key); tests.draw(); if (stillShown()) graceMsg(entry);
+      if (here()) { show('react'); $('replay').hidden = false; } readAloud(a.reply);
+      if (got.verdict === 'match') { if (stillShown()) coachMsg(entry); }
+      else {
+        // Ask straight away, but in 3D let Grace finish her moment before the advisor turns to the coach.
+        if (stillShown()) dots = typing('coach');
+        const [c] = await Promise.all([correctIt(words, a, forecast), turnToCoach(view === '3d' ? 3400 : 500)]);
+        settle(); if (here()) { now.coachReady = true; show('coach'); }
+        entry.coach = c; keep(log, key); if (stillShown()) coachMsg(entry);
+      }
     }
   } catch (error) {
-    wait1?.remove(); if (running) testError = { id: test, message: error.message }; else $('tellError').textContent = error.message;
+    settle(); if (running) testError = { id: test, message: error.message }; else $('tellError').textContent = error.message;
     if (!now.heard) { if (!test) $('words').value ||= words; if (here()) { now.phase = 'ask'; show(); } }
   }
-  busy = false; running = null; grow(); tests.draw(); if (!!test !== testing) { drawThread(); toEnd(); } if (now.mode === 'practice' && !test) $('words').focus({ preventScroll: true });
+  busy = false; running = null; grow(); tests.draw(); if (!stillShown()) { if (log !== tries && key === choiceKey()) recall(); drawThread(); toEnd(); } if (now.mode === 'practice' && !test) $('words').focus({ preventScroll: true });
 }
 async function replay() {
   if (!now.heard) return;
   const id = turn; show('react');
   if (now.heard.verdict !== 'match') { await wait(3600); if (id === turn && now.phase === 'coach') show('coach'); }
 }
-$('replay').onclick = $('tagGrace').onclick = replay;
-$('tagAdvisor').onclick = () => $('words').focus();
-$('tagCoach').onclick = () => { if (now.mode === 'learn') $('question').focus(); else if (!now.heard) go('learn'); };
-$('newChat').onclick = () => { if (busy) return; tries = tries.filter((t) => t.test); keep(); drawThread(); ready(true); };
+$('replay').onclick = replay;
+$('newChat').onclick = () => { if (busy) return; if (point()) { study.tries[study.at] = []; drawThread(); ready(true); return; } tries = tries.filter((t) => t.test); keep(); drawThread(); ready(true); };
 let running = null, testing = false, testError = null, shares = [], panels = null;
 const tests = makeTests($('tests'), tell, () => ({ tries, busy, running, error: testError, words: SHORT }));
 /** Load the chosen forecast, then redraw everything that shows it. */
@@ -194,12 +214,14 @@ async function loadForecast() {
   LESSONS = F.three ? reportLessons(L, live, lib.report.places, lib.forecast.period, lib.report.normal_means) : SAMPLE_LESSONS; listLessons(); stage?.people.coach.repaint();
   $('tellError').textContent = ''; recall(); drawThread(); tests.load(); $('tellError').textContent = failed;
 }
-onReport(loadForecast, () => go('practice'));
+onReport(loadForecast, (s) => { study = s; go('practice'); }, (s) => { // a new report's points are ready, or a new report was opened
+  study = s; if (now.mode === 'practice' && !busy && !$('words').value) { drawThread(); ready(); }
+});
 
 /* Voice */
 function readAloud(text) {
   if (!voiceOn || !window.speechSynthesis) return;
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; speechSynthesis.speak(u);
+  speechSynthesis.cancel(); (text.match(/[^.!?]+[.!?]*\s*/g) || []).forEach((s) => speechSynthesis.speak(speech(s))); // sentence by sentence, so it pauses to breathe
 }
 $('sound').onclick = () => { voiceOn = !voiceOn; $('sound').setAttribute('aria-pressed', voiceOn); $('sound').title = voiceOn ? 'Stop reading aloud' : 'Read answers aloud'; $('sound').setAttribute('aria-label', $('sound').title); if (!voiceOn) speechSynthesis.cancel(); };
 if (!window.speechSynthesis) $('sound').hidden = true;
@@ -238,39 +260,39 @@ function guess(g) { if (X.guess === null && X.list.length) { X.guess = g; X.done
 function exampleNote() {
   const c = X.list[X.at]; if (!c) return 'Loading the examples…';
   if (X.guess === null) return `Example ${X.at + 1} of ${X.list.length}. What do you think?`;
-  const g = c.grace, [habit] = HABITS[TEACHES[c.id]];
-  return `${X.guess === c.label ? 'Yes' : 'Not quite'}, this one is ${c.label}. ${c.why} ${g ? `Grace understood it ${g.right} times out of ${g.runs} (our test, 29 Dec 2026). ` : ''}Habit: ${habit.toLowerCase()}. You have ${X.right} right out of ${X.done}.`;
+  const g = c.grace, habit = HABITS[habitOf(c.id)];
+  return `${X.guess === c.label ? 'Yes' : 'Not quite'}, this one is ${c.label}. ${c.why} ${g ? `Grace understood it ${g.right} times out of ${g.runs} (our test, 30 Dec 2026). ` : ''}Habit: ${habit.toLowerCase()}. You have ${X.right} right out of ${X.done}.`;
 }
-function pickHabit(key) { X.list = X.all.filter((c) => key === 'all' || TEACHES[c.id] === key); X.at = 0; X.guess = null; lesson(); }
-async function loadExamples() { if (X.all.length) return; try { X.all = X.list = inOrder((await getLibrary()).cases); if (L.lesson === 5) lesson(); } catch (error) { $('lessonNote').textContent = error.message; } }
+function pickHabit(key) { X.list = X.all.filter((c) => key === 'all' || habitOf(c.id) === key); X.at = 0; X.guess = null; lesson(); }
+async function loadExamples() { if (X.all.length) return; try { X.all = X.list = inOrder((await getLibrary()).cases); if (L.lesson === LESSON.examples) lesson(); } catch (error) { $('lessonNote').textContent = error.message; } }
 function live() { if (F.three) { const last = Math.floor(Math.random() * F.n), k = kinds()[last]; return { last, dry: L.dry + (k === 0), rain: L.rain + (k === 1), same: L.same + (k === 2) }; } const last = pickSeason(), wet = seasons(L.wet)[last] === WETTER; return { last, dry: L.dry + !wet, rain: L.rain + wet }; }
 function lesson(change = {}, focus) {
   Object.assign(L, change); if (F.three && shares.length) L.shares = shares[L.group] || shares[0];
   const l = LESSONS[L.lesson], list = l.buttons();
   $('lessonTitle').textContent = l.title; $('lessonText').textContent = l.text; $('lessonNote').textContent = l.note(); $('truthText').textContent = l.truth();
-  const example = L.lesson === 5 && X.list[X.at]; $('said').hidden = !example; $('said').textContent = example ? `“${example.explanation}”` : '';
+  const example = L.lesson === LESSON.examples && X.list[X.at]; $('said').hidden = !example; $('said').textContent = example ? `“${example.explanation}”` : '';
   $('ready').textContent = L.lesson < LESSONS.length - 1 ? 'Next' : "I'm ready to tell Grace";
   [...$('lessons').children].forEach((b, i) => (i === L.lesson ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
   const tab = $('lessons').children[L.lesson]; if (tab) $('lessons').scrollTo({ left: tab.offsetLeft - $('lessons').offsetLeft - 12, behavior: 'smooth' });
   if ($('controls').dataset.lesson !== String(L.lesson)) {
     $('controls').dataset.lesson = L.lesson; $('truth').open = false;
-    $('controls').replaceChildren(...list.map((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.onclick = () => lesson(LESSONS[L.lesson].buttons()[i][1]()); return b; }));
-    if (L.lesson === 2 && !F.three) { const box = document.createElement('div'); box.innerHTML = '<label for="wet">Change the chance of a wetter season: <output id="pct"></output></label><input id="wet" type="range" min="0" max="10" step="1">'; $('controls').append(box); $('wet').value = L.wet; $('wet').oninput = (e) => lesson({ wet: Number(e.target.value), last: null, dry: 0, rain: 0 }); }
+    $('controls').replaceChildren(...list.map((_, i) => button('', '', () => lesson(LESSONS[L.lesson].buttons()[i][1]()))));
+    if (L.lesson === LESSON.chance && !F.three) { const box = el('div'); box.innerHTML = '<label for="wet">Change the chance of a wetter season: <output id="pct"></output></label><input id="wet" type="range" min="0" max="10" step="1">'; $('controls').append(box); $('wet').value = L.wet; $('wet').oninput = (e) => lesson({ wet: Number(e.target.value), last: null, dry: 0, rain: 0 }); }
   }
-  if (L.lesson === 5) {
-    if (!$('habit')) { const box = document.createElement('div'); box.innerHTML = '<button type="button" id="nextExample">Next example</button><label for="habit">Practise one habit</label><select id="habit"><option value="all">All 36 examples</option></select>'; Object.entries(HABITS).forEach(([k, [n]]) => box.lastChild.add(new Option(n, k))); $('controls').append(box); $('habit').onchange = (e) => pickHabit(e.target.value); $('nextExample').onclick = () => { X.at = (X.at + 1) % X.list.length; X.guess = null; lesson(); }; }
+  if (L.lesson === LESSON.examples) {
+    if (!$('habit')) { const box = el('div'); box.innerHTML = '<button type="button" id="nextExample">Next example</button><label for="habit">Practise one habit</label><select id="habit"><option value="all">All 36 examples</option></select>'; Object.entries(HABITS).forEach(([k, n]) => box.lastChild.add(new Option(n, k))); $('controls').append(box); $('habit').onchange = (e) => pickHabit(e.target.value); $('nextExample').onclick = () => { X.at = (X.at + 1) % X.list.length; X.guess = null; lesson(); }; }
     $('nextExample').hidden = X.guess === null; loadExamples();
   }
-  if (L.lesson === 2 && !F.three) $('pct').textContent = L.wet * 10 + '%';
+  if (L.lesson === LESSON.chance && !F.three) $('pct').textContent = L.wet * 10 + '%';
   list.forEach(([label, , on], i) => { const b = $('controls').children[i]; b.textContent = label; b.setAttribute('aria-pressed', on); });
   if (now.mode === 'learn') address(); show(); if (focus) $('lessonTitle').focus({ preventScroll: true });
 }
-const listLessons = () => { $('controls').dataset.lesson = ''; $('lessons').replaceChildren(); LESSONS.forEach((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span>${i + 1}</span><em>${l.title}</em>`; b.setAttribute('aria-label', `Lesson ${i + 1}: ${l.title}`); b.onclick = () => lesson({ lesson: i }, true); $('lessons').append(b); }); };
+const listLessons = () => { $('controls').dataset.lesson = ''; $('lessons').replaceChildren(); LESSONS.forEach((l, i) => { const b = button('', '', () => lesson({ lesson: i }, true)); b.innerHTML = `<span>${i + 1}</span><em>${l.title}</em>`; b.setAttribute('aria-label', `Lesson ${i + 1}: ${l.title}`); $('lessons').append(b); }); };
 $('ready').onclick = () => { if (L.lesson < LESSONS.length - 1) { lesson({ lesson: L.lesson + 1 }, true); $('panel').scrollTop = 0; } else go('practice'); };
 $('ask').onsubmit = async (e) => {
   e.preventDefault(); const question = $('question').value.trim(); if (!question) return $('question').focus();
   $('askSend').disabled = true; $('reply').textContent = 'The coach is thinking…';
-  try { const a = await post('/api/ask', { question }); $('reply').textContent = a.answer; if (a.quote && a.page) $('reply').append(' ', proof(await getLibrary(), { quote: a.quote, page: a.page, checked: true })); } catch (error) { $('reply').textContent = error.message; }
+  try { const a = await askCoach(question); $('reply').textContent = a.answer; if (a.quote && a.page) $('reply').append(' ', proof(choice().report, { quote: a.quote, page: a.page, checked: true })); } catch (error) { $('reply').textContent = error.message; }
   $('askSend').disabled = false; $('reply').scrollIntoView({ block: 'nearest' });
 };
 
@@ -290,11 +312,12 @@ async function route() {
 addEventListener('popstate', route);
 
 async function go(mode) {
+  const tab = mode === 'proof' ? 'proof' : 'map'; if (mode === 'proof') mode = 'tech'; // the test results are the second half of Tech
   if (mode === 'practice' || mode === 'tests') { testing = mode === 'tests'; mode = 'practice'; }
   $('openTests').setAttribute('aria-pressed', mode === 'practice' && testing); $('tests').hidden = !(mode === 'practice' && testing); document.body.toggleAttribute('data-tests', !$('tests').hidden); if (!$('tests').hidden) { tests.load(); panels.open('right'); }
   now.mode = document.body.dataset.mode = mode; turn++; stopWalk(); window.speechSynthesis?.cancel();
   document.body.toggleAttribute('data-full', FULL.includes(mode)); panels.apply(); current([['modeAbout', 'about'], ['modePractice', 'practice'], ['modeLearn', 'learn'], ['modeReport', 'report']], mode === 'tech' ? 'about' : mode); if (mode !== 'learn') address();
-  if (mode === 'about' || mode === 'tech') { now.heard = null; now.phase = 'ask'; $('says').hidden = true; drawAbout(mode, go); return; }
+  if (mode === 'about' || mode === 'tech') { now.heard = null; now.phase = 'ask'; $('says').hidden = true; drawAbout(mode, go, tab); return; }
   if (mode === 'report') { now.heard = null; now.phase = 'ask'; $('says').hidden = true; await drawReport(); $('reportTitle').focus({ preventScroll: true }); return; }
   if (view === '3d' && stage) { $('scene').classList.add('cut'); await wait(180); stage.place(mode); $('scene').classList.remove('cut'); }
   $('practice').hidden = mode !== 'practice'; $('learn').hidden = mode !== 'learn'; $('panel').scrollTop = $('flat').scrollTop = 0;
