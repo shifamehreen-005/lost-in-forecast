@@ -4,6 +4,8 @@ A correct rain forecast can still be misunderstood. "30% chance of above-normal 
 
 This is a practice tool for co-op advisors, the people who explain seasonal forecasts to coffee farmers. The advisor explains the forecast to Grace, an AI farmer who never sees it. She says what she understood, and a coach helps fix whatever got lost.
 
+**[Open the live site](https://lost-in-forecast.onrender.com)**. It sleeps when nobody is using it, so the first visit can take up to a minute.
+
 ![The advisor says "thirty percent more rain". Grace expects a much wetter season, and the coach points out that a chance became an amount.](docs/img/practice-3d.jpg)
 
 ## What it does
@@ -38,7 +40,7 @@ Blue boxes are Claude. The yellow one is ordinary code, so the same answer alway
 
 ## Try it
 
-The live site needs your own Claude API key. Click **Add your key** at the top of the page. It uses **Claude Opus 5.6** (`claude-opus-5-6`), billed to your account: about 1 to 3 US cents for a practice try, and about 15 to 50 cents to read a report. The key stays in your browser tab and is never saved on the server. You can look around and take the lessons without one.
+The [live site](https://lost-in-forecast.onrender.com) needs your own Claude API key. Click **Add your key** at the top of the page. It uses **Claude Opus 5.6** (`claude-opus-5-6`), billed to your account: about 1 to 3 US cents for a practice try, and about 15 to 50 cents to read a report. The key stays in your browser tab and is never saved on the server. You can look around and take the lessons without one.
 
 To run it on your own computer, install [uv](https://docs.astral.sh/uv/), then:
 
