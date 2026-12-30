@@ -4,9 +4,9 @@ A correct rain forecast can still be misunderstood. "30% chance of above-normal 
 
 This is a practice tool for co-op advisors, the people who explain seasonal forecasts to coffee farmers. The advisor explains the forecast to Grace, an AI farmer who never sees it. She says what she understood, and a coach helps fix whatever got lost.
 
-[![Watch the 3-minute demo of Lost in Forecast](docs/img/demo-video.jpg)](https://github.com/shifamehreen-005/lost-in-forecast/releases/download/demo-video/lost-in-forecast-live-demo.mp4)
+https://github.com/user-attachments/assets/edebb3de-9762-42ca-992e-07f16beb99c4
 
-**[Watch the demo](https://github.com/shifamehreen-005/lost-in-forecast/releases/download/demo-video/lost-in-forecast-live-demo.mp4)** (3 minutes, recorded on the live site). It downloads as an 18 MB video, and you don't need a key to watch it.
+A 3-minute demo, recorded on the live site. You don't need a key to watch it.
 
 **[Open the live site](https://lost-in-forecast.onrender.com)**. It sleeps when nobody is using it, so the first visit can take up to a minute.
 
