@@ -56,3 +56,12 @@ test('a report with words and no percentages still gives lessons and pictures', 
   lessons.forEach((x, lesson) => { x.buttons(); assert.ok(!/undefined|null|NaN/.test(x.title + x.text + x.note() + x.truth())); P.layout({ ...L, lesson }); });
   P.setForecast(before);
 });
+
+test('a chance we added up is not called the report\'s own number', async () => {
+  const { F, setForecast, chanceWords } = await import('./picture.js'), before = { ...F };
+  const map = 'On the map: above normal 40%, normal 45%, below normal 15%.';
+  setForecast({ chance: '85%', chanceFrom: map }); assert.equal(chanceWords(), "Adding the map's numbers gives this a chance of 85%.");
+  setForecast({ chance: '45%', chanceFrom: map }); assert.equal(chanceWords(), 'The report gives this a chance of 45%.');
+  setForecast({ chance: '40-70%', chanceFrom: 'When probability of upper tercile is 40-70%' }); assert.equal(chanceWords(), 'The report gives this a chance of 40-70%.');
+  setForecast({ chance: '', chanceFrom: '' }); assert.equal(chanceWords(), ''); setForecast(before);
+});

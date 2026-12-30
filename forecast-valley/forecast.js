@@ -18,7 +18,7 @@ export async function getLibrary() {
   if (current) return current;
   try { current = chosen ? await read(`/api/library?report=${chosen.report}&place=${chosen.place}&area=${encodeURIComponent(chosen.area || '')}`) : await getSample(); }
   catch (error) { if (!chosen) throw error; chosen = null; current = await getSample(); } // the report was removed
-  setForecast({ ...current.forecast, lead: current.brief?.main.lead || 'Most likely', chance: current.report?.version >= 7 ? current.brief.main.how_likely : '' /* reader 6 could take a glossary's percentage for the forecast's own */ }); return current;
+  setForecast({ ...current.forecast, lead: current.brief?.main.lead || 'Most likely', chance: current.report?.version >= 7 ? current.brief.main.how_likely : '' /* reader 6 could take a glossary's percentage for the forecast's own */, chanceFrom: current.brief?.main.how_likely_quote || '' }); return current;
 }
 export async function choose(next) {
   chosen = next; current = null; try { if (next) localStorage.setItem('forecast', JSON.stringify(next)); else localStorage.removeItem('forecast'); } catch { /* private window */ }

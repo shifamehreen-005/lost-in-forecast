@@ -1,5 +1,5 @@
 // The automatic explanation: one main message and at most four short lines, built from whatever report is loaded.
-import { F, chanceWords } from './picture.js';
+import { F, chanceWords, fromMap } from './picture.js';
 import { forecastPic } from './simple.js';
 
 const el = (tag, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; };
@@ -19,10 +19,10 @@ export function proof(library, x) {
   const b = el('button', `${x.checked ? '' : 'Check this in the report. '}${x.page ? `Page ${x.page}` : 'See the words'}`, 'cite'); b.type = 'button';
   b.setAttribute('aria-label', `${b.textContent}: see where this comes from`);
   b.onclick = () => {
-    const d = el('dialog', '', 'source-page'), top = el('div', '', 'dialogTop'), shut = el('button', 'Close', 'soft'); shut.type = 'button'; shut.onclick = () => d.close();
-    top.append(el('h2', x.page ? `Page ${x.page} of the report` : 'From the report'), shut); d.append(top, el('blockquote', x.quote));
-    if (x.page) { const wait = el('p', 'Opening the page…'), img = new Image(); img.alt = `Page ${x.page}, with the quoted words in yellow`; img.onload = () => wait.remove(); img.onerror = () => { img.remove(); wait.textContent = 'The page could not be shown. Open the original report instead.'; };
-      img.src = `/api/page?report=${library.report.id}&page=${x.page}&quote=${encodeURIComponent(x.quote)}`; d.append(wait, img); }
+    const ours = fromMap(x.quote), d = el('dialog', '', 'source-page'), top = el('div', '', 'dialogTop'), shut = el('button', 'Close', 'soft'); shut.type = 'button'; shut.onclick = () => d.close();
+    top.append(el('h2', x.page ? `Page ${x.page} of the report` : 'From the report'), shut); d.append(top, el(ours ? 'p' : 'blockquote', ours ? `Our summary of the map: ${x.quote.replace('On the map: ', '')}` : x.quote));
+    if (x.page) { const wait = el('p', 'Opening the page…'), img = new Image(); img.alt = `Page ${x.page}${ours ? '' : ', with the quoted words in yellow'}`; img.onload = () => wait.remove(); img.onerror = () => { img.remove(); wait.textContent = 'The page could not be shown. Open the original report instead.'; };
+      img.src = `/api/page?report=${library.report.id}&page=${x.page}&quote=${ours ? '' : encodeURIComponent(x.quote)}`; d.append(wait, img); }
     d.onclose = () => { d.remove(); b.focus(); }; d.onclick = (e) => { if (e.target === d) d.close(); }; document.body.append(d); d.showModal();
   }; return b;
 }

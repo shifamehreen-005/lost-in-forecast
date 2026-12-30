@@ -5,8 +5,10 @@ export const FORECAST_WET = 3; // "30% chance of more rain than the median" = 3 
 
 /** The forecast on screen. counts are [drier, usual, wetter] seasons out of n. three = the report uses three groups. */
 export const F = { shares: [70, 0, 30], counts: [7, 0, 3], n: 10, three: false, expects: 'drier' };
-/** The report's own words for how likely it is, when it gives any. */
-export const chanceWords = () => (!F.chance ? '' : /%/.test(F.chance) ? `The report gives this a chance of ${F.chance}.` : `The report says “${F.chance}”.`);
+/** A chance read off a map comes with our summary of the map, not the report's words. */
+export const fromMap = (quote) => (quote || '').startsWith('On the map:');
+/** How likely it is. A number we added up, such as 40% + 45%, is never called the report's own. */
+export const chanceWords = () => (!F.chance ? '' : fromMap(F.chanceFrom) && !F.chanceFrom.includes(` ${F.chance}`) ? `Adding the map's numbers gives this a chance of ${F.chance}.` : /%/.test(F.chance) ? `The report gives this a chance of ${F.chance}.` : `The report says “${F.chance}”.`);
 export const setForecast = (f) => Object.assign(F, f);
 export const kinds = () => (!F.counts ? [] : [...Array(F.counts[0]).fill(DRIER), ...Array(F.counts[1]).fill(USUAL), ...Array(F.counts[2]).fill(WETTER)]);
 export const NAMES = ['drier', 'usual', 'wetter'];

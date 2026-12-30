@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from compare import compare
-from reader import _chance_count, _map_chances, Checks, MapZone, MapZones, Places, PointCheck, Points, Source, WORDS, brief_for, clean_pages, find_places, no_lean_note, read_report, season_over, amount_slip, count, lean, make_cases, make_forecast, problem_with, terms_for
+from reader import _chance_count, _how_likely, _map_chances, Checks, MapZone, MapZones, Places, PointCheck, Points, Source, WORDS, brief_for, clean_pages, find_places, no_lean_note, read_report, season_over, amount_slip, count, lean, make_cases, make_forecast, problem_with, terms_for
 
 TEXT = "Zone II: In this zone (green), the prob-\nability for above normal\n category is 65%; the probabilities for the normal and below normal categories are 25% and \n10%, respectively."
 QUOTE = "the probability for above normal category is 65%; the probabilities for the normal and below normal categories are 25% and 10%, respectively."
@@ -422,3 +422,9 @@ def test_a_chance_on_a_map_needs_two_reads_that_agree_and_fit_the_words(outlook,
 def test_a_chance_that_is_not_a_round_ten_uses_twenty_seasons():
     assert "twenty seasons" in _chance_count("75%") and "About 15 of them" in _chance_count("75%")
     assert "ten seasons" in _chance_count("50%") and "About 5 of them" in _chance_count("50%")
+
+
+def test_a_sum_is_not_called_the_reports_own_number():
+    quote = "On the map: above normal 35%, normal 40%, below normal 25%."
+    assert "Adding the map's numbers gives a chance of 75%" in _how_likely({"how_likely": "75%", "how_likely_quote": quote})
+    assert "The report puts the chance at 40%" in _how_likely({"how_likely": "40%", "how_likely_quote": quote})

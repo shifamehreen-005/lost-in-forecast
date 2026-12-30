@@ -692,6 +692,9 @@ def _chance_count(words: str) -> str:
 
 def _how_likely(place: dict) -> str:
     said = place.get("how_likely", "")
+    quote = place.get("how_likely_quote", "")
+    if "%" in said and quote.startswith("On the map:") and f" {said}" not in quote:  # our sum of two printed numbers
+        return f" It is not certain. Adding the map's numbers gives a chance of {said}."
     if "%" in said:
         return f" It is not certain. The report puts the chance at {re.sub(r'(?<=[0-9])%?[ ]*(?:-|to|[‐-―])[ ]*(?=[0-9])', '% to ', said.strip())}."
     return f' It is not certain, but the report marks it "{said}".' if said else " It is not certain."
