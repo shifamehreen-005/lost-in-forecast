@@ -18,7 +18,7 @@ This is a practice tool for co-op advisors, the people who explain seasonal fore
 ## How one try works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A([Advisor explains]) --> G[Grace<br/>never sees the forecast]
     A --> F[Fact check<br/>sees the forecast]
     G --> J{Judge<br/>plain code}

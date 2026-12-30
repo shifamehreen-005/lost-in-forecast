@@ -3,13 +3,13 @@
 ## Reading a report
 
 ```mermaid
-flowchart LR
+flowchart TD
     R([PDF, picture or text]) --> A[Claude finds the rain outlook,<br/>dates, risks and advice]
     A --> Q{Code checks that each<br/>quote is in the report}
     Q --> B[Claude rereads each quote<br/>without seeing the first answer]
     B --> M{Do both agree?}
     M -->|yes| S([Shown, with its page])
-    M -->|no| X([Marked "check",<br/>or left out])
+    M -->|no| X([Marked for checking,<br/>or left out])
 
     classDef ai fill:#e2eaff,stroke:#0d4bd1,color:#111a44
     classDef code fill:#ffe9a8,stroke:#b98900,color:#111a44
