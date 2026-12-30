@@ -21,6 +21,7 @@ from functools import partial
 from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from collections import defaultdict
 from threading import BoundedSemaphore, Lock
 from urllib.parse import parse_qs, urlsplit
 
@@ -43,7 +44,7 @@ MAX_WORDS = 600  # characters in one explanation or question
 REPORTS = HERE / "reports"  # uploaded reports and what was read from them, on this computer only
 KINDS = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "text/plain": ".txt"}
 MAX_REPORT = 20_000_000  # bytes
-REREAD = Lock()  # one report at a time, so nobody pays twice for the same one
+REREAD = defaultdict(Lock)  # one lock for each report, so nobody pays twice for the same one and nobody waits for another
 READING = BoundedSemaphore(2)  # online, only this many reports are read at once: the server is small
 KEEP = 6 * 3600  # seconds an online visitor's reports are kept
 MAX_SAVED = 10  # reports one online visitor can keep
@@ -104,8 +105,11 @@ def load_report(report_id, shelf: Path) -> dict:
     if not isinstance(report_id, str) or not re.fullmatch(r"[0-9a-f]{16}", report_id) or not (shelf / f"{report_id}.json").exists():
         raise ValueError("That report is no longer here. Please upload it again.")
     saved = shelf / f"{report_id}.json"
-    with REREAD:
-        report = json.loads(saved.read_text())
+    report = json.loads(saved.read_text())
+    if report.get("version") == VERSION:
+        return report
+    with REREAD[saved]:
+        report = json.loads(saved.read_text())  # someone else may have just finished it
         if report.get("version") == VERSION:
             return report
         # The reader has improved since this was saved, so read the kept original again.
@@ -115,7 +119,9 @@ def load_report(report_id, shelf: Path) -> dict:
         except (AnswerError, anthropic.APIError, SystemExit) as error:
             print(f"Reading {report_id} again failed: {type(error).__name__}: {error}", file=sys.stderr)
             raise ValueError("That report could not be read this time. Please try again.") from error
-        saved.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+        fresh = saved.with_suffix(".new")
+        fresh.write_text(json.dumps(report, ensure_ascii=False, indent=2))
+        fresh.replace(saved)  # swapped in whole, so nobody reads half a file
         return report
 
 

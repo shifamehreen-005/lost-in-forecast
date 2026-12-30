@@ -129,3 +129,24 @@ def test_on_the_owners_computer_the_saved_key_still_works(monkeypatch):
     monkeypatch.setattr(server, "PUBLIC", False)
     monkeypatch.setattr(server, "make_client", lambda: "the owner's client")
     assert server.client_for(None) == "the owner's client"
+
+
+def test_rereading_one_report_never_holds_up_another(monkeypatch, tmp_path):
+    old, new, started, finish, reads = "a" * 16, "b" * 16, threading.Event(), threading.Event(), []
+    (tmp_path / f"{old}.json").write_text(json.dumps(REPORT | {"version": 0}))
+    (tmp_path / f"{old}.txt").write_text("Rain.")
+    (tmp_path / f"{new}.json").write_text(json.dumps(REPORT))
+
+    def slow(*_):
+        reads.append(1); started.set(); finish.wait(5)
+        return dict(REPORT)
+    monkeypatch.setattr(server, "read_report", slow)
+    monkeypatch.setattr(server, "make_client", lambda: None)
+    waiting = [threading.Thread(target=server.load_report, args=(old, tmp_path)) for _ in range(2)]
+    [t.start() for t in waiting]
+    assert started.wait(5)
+    other = threading.Thread(target=server.load_report, args=(new, tmp_path)); other.start(); other.join(2)
+    held_up = other.is_alive()
+    finish.set(); [t.join(5) for t in waiting]
+    assert not held_up
+    assert len(reads) == 1  # two people opening the same old report pay for one read
