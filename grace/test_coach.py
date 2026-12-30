@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from claude import AnswerError
+import coach
 from coach import Correction, Lesson, correct, easy_to_hear, quote_is_real, teach
 from grace import GraceAnswer
 
@@ -75,7 +76,7 @@ def test_no_ai_call_when_grace_understood():
 
 
 def test_learn_sends_the_forecast_and_the_earlier_chat():
-    client = FakeClaude(Lesson(answer="It is the middle season.", forecast_covers_it=True))
+    client = FakeClaude(Lesson(on_topic=True, answer="It is the middle season.", forecast_covers_it=True))
     history = [{"role": "user", "content": "What is this?"}, {"role": "assistant", "content": "A rain forecast."}]
     assert teach("What is a median?", client, history)["answer"] == "It is the middle season."
     assert client.sent[0]["messages"] == history + [{"role": "user", "content": "What is a median?"}]
@@ -108,3 +109,9 @@ def test_practice_hides_hard_wording_without_asking_grace():
     client = FakeClaude(fix(better="A drier season than the median is likely."))
     assert correct(SAID, WETTER, "wrong_direction", client)["better_sentence"] is None
     assert len(client.sent) == 1
+
+
+def test_an_off_topic_answer_is_never_shown():
+    client = FakeClaude(Lesson(on_topic=False, answer="The capital of France is Paris.", forecast_covers_it=True))
+    lesson = teach("What is the capital of France?", client)
+    assert lesson["answer"] == coach.OFF_TOPIC and not lesson["forecast_covers_it"]

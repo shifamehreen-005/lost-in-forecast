@@ -104,7 +104,7 @@ def _in_report(words: str, said: str, client, forecast: dict) -> bool:
 def answer(question: str, client, forecast: dict = coach.FORECAST) -> dict:
     """Learn mode. If the short facts can't answer, look through the whole report before saying so."""
     lesson = coach.teach(question, client, forecast=forecast)
-    if lesson["forecast_covers_it"] or not forecast.get("report_text"):
+    if lesson["forecast_covers_it"] or not lesson["on_topic"] or not forecast.get("report_text"):
         return lesson
     prompt = coach._fill(coach.TEACH_PROMPT, forecast) + "\n\n" + WHOLE_REPORT.replace("{TEXT}", forecast["report_text"])
     found = ask_form(client, prompt, [{"role": "user", "content": question}], FullAnswer, effort="low")

@@ -7,11 +7,13 @@ Final runs on 30 December 2026, except where noted.
 | Rain answers from 10 official reports | 138 of 138 |
 | Page links that open the right page and place | 208 of 208 |
 | Practice explanations, true and false, for 10 places | 126 of 127 |
-| Questions to the coach about the reports | 58 of 60 |
+| Questions to the coach about the reports | 56 of 60 (56 and 57 in two repeats) |
 | True sentences the fact check left alone | 48 of 48 |
 | False sentences the fact check caught | 57 of 57 (55 of 57 in the run before) |
-| Coach suggestions that passed the checks and were shown | 73 of 77 |
-| Grace on the 36 original explanations, three times each | 108 of 108 (29 December, not rerun since) |
+| Coach suggestions that passed the checks and were shown | 71 of 77 |
+| Grace on the 36 original explanations, three times each | 108 of 108 |
+| Off-topic messages turned down, by Grace and the coach | 60 of 60 |
+| Real questions the coach still answered in that test | 18 of 18 |
 
 ## What this doesn't prove
 

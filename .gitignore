@@ -21,6 +21,7 @@ __pycache__/
 /grace/results/*
 # Grace's saved answers, which the lessons show
 !/grace/results/step2-20261229-171258.json
+!/grace/results/step2-20261230-121308.json
 
 # Working notes. docs/ has the short versions.
 /grace/DECISIONS.md

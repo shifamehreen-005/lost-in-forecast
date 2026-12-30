@@ -99,8 +99,14 @@ def test_a_contradiction_gets_no_second_chance():
 
 def test_learn_finds_an_answer_in_the_whole_report_and_gives_its_page():
     forecast = forecast_for(report(), 0, "Kitui") | {"report_text": "[Page 1]\nIntro.\n[Page 2]\nClean your ditches before the storm."}
-    lesson = coach.Lesson(answer="I don't know.", forecast_covers_it=False)
+    lesson = coach.Lesson(on_topic=True, answer="I don't know.", forecast_covers_it=False)
     good = FullAnswer(answer="Clean them first.", quote="Clean your ditches before the storm.", answered=True)
     assert practice.answer("Ditches?", fake(more={coach.Lesson: lesson, FullAnswer: good}), forecast)["page"] == 2
     made_up = good.model_copy(update={"quote": "Dig a well."})
     assert practice.answer("Ditches?", fake(more={coach.Lesson: lesson, FullAnswer: made_up}), forecast)["answer"] == "I don't know."
+
+
+def test_an_off_topic_question_never_reaches_the_report():
+    lesson = coach.Lesson(on_topic=False, answer="Paris.", forecast_covers_it=False)
+    client = fake(more={coach.Lesson: lesson})  # it has no FullAnswer, so asking for one would fail
+    assert practice.answer("Capital of France?", client, coach.FORECAST | {"report_text": "[Page 1]\nRain."})["answer"] == coach.OFF_TOPIC

@@ -41,6 +41,10 @@ Some reports print the chances inside a map, where there is no text to check. Th
 | Unsure | She can't tell what to expect |
 | One part is wrong | The season is right, but the advisor added something false |
 
+## What they will talk about
+
+Grace and the coach only talk about the season's forecast and how to explain it. For anything else, the coach gives a fixed reply set by code, whatever the AI wrote, and Grace says she came to hear about the season. Farming questions the report can't answer go to a local expert.
+
 ## Keys and privacy on the live site
 
 ```mermaid
