@@ -28,6 +28,7 @@ test('About leads to practice, the tech and the test results', async ({ page }) 
   await button(tabs, 'Test results').click();
   await expect(button(tabs, 'Test results')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#aboutBody')).toContainText('of 146');
+  await expect(page.getByRole('link', { name: 'See every test case' })).toBeVisible();
   await button(tabs, 'How it works').click();
   await button(page, 'Back').click();
   await button(page, 'Explain it to Grace').click();

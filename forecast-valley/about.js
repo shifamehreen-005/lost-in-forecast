@@ -1,7 +1,7 @@
 // The About page: the problem as a short comic, then how it works. Its Tech side is one architecture diagram.
 import { tenTiles, belief, face } from './simple.js';
 import { KINDS_VIEW, wireKinds } from './reading.js';
-import { COSA, HELIOS, FARMER_STUDY } from './links.js';
+import { RESULTS_ONLINE, COSA, HELIOS, FARMER_STUDY } from './links.js';
 
 const ARROW = '<svg class="arrow" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg>';
 const PAGE = '<svg class="paperIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 4h26l12 12v44H14z" fill="#fff" stroke="#111a44" stroke-width="3" stroke-linejoin="round"/><path d="M40 4v12h12" fill="none" stroke="#111a44" stroke-width="3" stroke-linejoin="round"/><path d="M22 46v-8M31 46V28M40 46V34" stroke="#1677e6" stroke-width="5"/></svg>';
@@ -45,14 +45,18 @@ const DOC = icon('<path d="M-15-21h20l10 10v32h-30z"/><path d="M-7 12V5M0 12V-3M
 const SKY = `<g transform="translate(${W / 2 - 44} 14)"><svg width="88" height="40" viewBox="0 0 140 64"><svg width="64" height="64">${belief('drier')}</svg><svg x="74" width="64" height="64">${belief('wetter')}</svg></svg></g>`;
 const box = (col, y, kind, art, name, file) => `<g transform="translate(${at(col)} ${y})"><rect class="${kind}" width="${W}" height="${H}" rx="6"/>${art}<text x="${W / 2}" y="82" class="name">${name}</text><text x="${W / 2}" y="99">${file}</text></g>`;
 const link = (col, y, data) => `<path d="M${at(col) + W} ${y + H / 2}h${GAP - 3}"/><text x="${at(col) + W + GAP / 2 - 2}" y="${y + H / 2 - 9}">${data}</text>`;
-const MAP = `<svg class="map" viewBox="-4 0 1184 544" role="img" aria-label="Two flows. Reading a report: an AI reader finds the outlook, code checks its quotes, a second AI reads the quotes blind, and the result is saved as the forecast. One try: the advisor's words go to Grace, who never sees the forecast, and to a fact check, which does. Code compares Grace's answer with the forecast. On a miss, the coach explains, and its suggestion is checked before the advisor sees it.">
+// The first flow has six boxes, so they are a little narrower
+const W6 = 148, STEP = (at(4) + W - W6) / 5, END = STEP * 5 + W6 / 2;
+const box6 = (col, kind, art, name, file) => `<g transform="translate(${STEP * col} ${R1})"><rect class="${kind}" width="${W6}" height="${H}" rx="6"/><g transform="translate(${(W6 - W) / 2} 0)">${art}<text x="${W / 2}" y="82" class="name">${name}</text><text x="${W / 2}" y="99">${file}</text></g></g>`;
+const link6 = (col, data) => `<path d="M${STEP * col + W6} ${R1 + H / 2}h${STEP - W6 - 3}"/><text x="${STEP * col + (W6 + STEP) / 2 - 3}" y="${R1 + H / 2 - 9}">${data}</text>`;
+const MAP = `<svg class="map" viewBox="-4 0 1184 544" role="img" aria-label="Two flows. Reading a report: code gets the words of each page and draws the pages that hold pictures, an AI reader finds the outlook, code checks its quotes, a second AI reads the quotes blind, and the result is saved as the forecast. One try: the advisor's words go to Grace, who never sees the forecast, and to a fact check, which does. Code compares Grace's answer with the forecast. On a miss, the coach explains, and its suggestion is checked before the advisor sees it.">
 <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l10 5-10 5z"/></marker></defs>
-<text x="0" y="20" class="flow">1. Read a report, once</text><text x="0" y="220" class="flow">2. Each try</text>
-<g class="links">${link(0, R1, 'file')}${link(1, R1, 'quotes')}${link(2, R1, 'found')}${link(3, R1, 'agreed')}${link(0, R2, 'words')}${link(1, R2, 'answer')}${link(2, R2, 'miss')}${link(3, R2, 'fix')}
-<path d="M${mid(4)} ${R1 + H}V184H${mid(2)}V${R2 - 3}"/><path d="M${mid(3)} 184V${R2 - 3}"/><text x="${(mid(3) + mid(4)) / 2}" y="175">forecast</text>
+<text x="0" y="20" class="flow">1. Read a report</text><text x="0" y="220" class="flow">2. Each try</text>
+<g class="links">${link6(0, 'file')}${link6(1, 'pages')}${link6(2, 'quotes')}${link6(3, 'found')}${link6(4, 'agreed')}${link(0, R2, 'words')}${link(1, R2, 'answer')}${link(2, R2, 'miss')}${link(3, R2, 'fix')}
+<path d="M${END} ${R1 + H}V184H${mid(2)}V${R2 - 3}"/><path d="M${mid(3)} 184V${R2 - 3}"/><text x="${(mid(3) + mid(4)) / 2}" y="175">forecast</text>
 <path d="M${at(0) + W + 20} ${R2 + H / 2}V${R3 + H / 2}H${at(1) - 3}"/><path d="M${at(1) + W} ${R3 + H / 2}H${mid(2) - 30}V${R2 + H + 3}"/><text x="${at(1) + W + 50}" y="${R3 + H / 2 - 9}">false claims</text>
 <path d="M${mid(4)} ${R2 + H}V${LOOP}H${mid(0)}V${R2 + H + 3}"/><path class="join" d="M${mid(2) + 30} ${R2 + H}V${LOOP}"/><text x="${mid(2) + 62}" y="${R3 + 20}">match</text><text x="${mid(3)}" y="${LOOP + 20}">result</text></g>
-${box(0, R1, 'data', DOC, 'Report', 'PDF, image or text')}${box(1, R1, 'ai', BOT, 'Reader', 'reader.py')}${box(2, R1, 'code', CODE, 'Quote check', 'quotes.py')}${box(3, R1, 'ai', BOT, 'Blind re-read', 'reader.py')}${box(4, R1, 'data', SKY, 'Forecast', 'JSON')}
+${box6(0, 'data', DOC, 'Report', 'any kind above')}${box6(1, 'code', CODE, 'Get the pages', 'pages.py')}${box6(2, 'ai', BOT, 'Reader', 'reader.py')}${box6(3, 'code', CODE, 'Quote check', 'quotes.py')}${box6(4, 'ai', BOT, 'Blind re-read', 'reader.py')}${box6(5, 'data', SKY, 'Forecast', 'JSON')}
 ${box(0, R2, 'data', who('advisor'), 'Advisor', 'browser')}${box(1, R2, 'ai', who('grace'), 'Grace', 'never sees the forecast')}${box(2, R2, 'code', CODE, 'Judge', 'compare.py')}${box(3, R2, 'ai', who('coach'), 'Coach', 'coach.py')}${box(4, R2, 'ai', who('grace-understood'), 'Coach check', 'a fresh Grace, and facts')}
 ${box(1, R3, 'ai', BOT, 'Fact check', 'sees the forecast')}
 </svg>`;
@@ -63,7 +67,7 @@ const ASK_MAP = `<svg class="map" viewBox="-4 0 1184 178" role="img" aria-label=
 <g class="links">${link(0, R1, 'question')}${link(1, R1, 'quotes')}${link(2, R1, 'found')}${link(3, R1, 'passed')}<path d="M${mid(3)} ${R1 + H}v28H${mid(1)}v-25"/></g><text x="${mid(2)}" y="${R1 + H + 22}">mistake: one more try</text>
 ${box(0, R1, 'data', ASK, 'You', 'question or main points')}${box(1, R1, 'ai', BOT, 'Answerer', 'ask_report.py, learn.py')}${box(2, R1, 'code', CODE, 'Quote check', 'quotes.py')}${box(3, R1, 'ai', BOT, 'Second read', 'looks for mistakes')}${box(4, R1, 'data', TICK, 'Answer', 'with its page')}
 </svg>`;
-const TECH = `${KINDS_VIEW}<h2>Step by step</h2><ul class="key"><li class="ai">Claude call</li><li class="code">Plain code</li><li class="data">Data or person</li></ul>${MAP}
+const TECH = `${KINDS_VIEW}<h2>How it works, step by step</h2><ul class="key"><li class="ai">Claude call</li><li class="code">Plain code</li><li class="data">Data or person</li></ul>${MAP}
 ${ASK_MAP}
 <p class="fine">What can’t be proven is left out or marked “check”.</p>
 <dl class="facts"><dt>Stack</dt><dd>Claude Opus 5.6, Python, Pydantic, plain JavaScript, Three.js</dd><dt>API key</dt><dd>Online, each visitor uses their own. It is never saved, and is deleted after 30 minutes without use</dd></dl>`;
@@ -71,7 +75,7 @@ ${ASK_MAP}
 /* Every number here comes from a saved run in grace/results, or a script that prints its result (check_cites.py, try_facts.py, try_topics.py). Change them only together with a new run. */
 const pic = (name) => `<img src="img/${name}.png" alt="">`, sign = (art) => `<svg viewBox="52 6 64 56" aria-hidden="true">${art}</svg>`;
 const RESULTS = [
-  [sign(BOT), 'Reader', '10 official reports, marked against answers written from each one.', '146 of 146', 'right', 'This checks rain, place and dates. We once found a wrong chance: it said 76 to 90% for most of Kenya, but the map says 50%. Our own answers had the same mistake. Both are fixed.', '30 Dec 2026, reader-20261230-134631.json and -134741.json'],
+  [sign(BOT), 'Reader', '10 official reports, marked against answers written from each one. They include a table of start and end dates.', '146 of 146', 'right', 'This checks rain, place and dates. We once found a wrong chance: it said 76 to 90% for most of Kenya, but the map says 50%. Our own answers had the same mistake. Both are fixed.', '30 Dec 2026, reader-20261230-134631.json and -134741.json'],
   [sign(DOC), 'Maps, charts, scans', '11 map questions, 9 chart questions, 11 facts on picture pages, 15 zones from a scan and a photo.', '46 of 46', 'read right', 'A whole season was once missed because its page was a picture. Now the tool looks for such pages.', '30 Dec 2026, ask-20261230-135814.json, reader-20261230-134741.json and pictures-20261230-141849.json'],
   [sign(CODE), 'Page links', 'Every link whose words code can check, in the same 10 reports.', '210 of 210', 'on the right page', 'At first, 88 of 157 rain links opened the wrong page. We fixed that and tested again.', '30 Dec 2026, check_cites.py'],
   [sign(ASK), 'Questions', '177 questions about the 10 reports. Many are traps.', '177 of 177', 'right', 'Code marked 175 right. The other 2 used different words for the same answer, and were right when compared with the page.', '30 Dec 2026, ask-20261230-135814.json'],
@@ -80,7 +84,7 @@ const RESULTS = [
   [pic('coach'), 'Coach', 'Its fix for each of 82 explanations that went wrong, told to a fresh Grace.', '82 of 82', 'understood', 'Earlier runs had no safe fix for up to 8 of them, and then it shows none. It also answered 63 of 65 questions about reports as we expected.', '30 Dec 2026, practice-20261230-135617.json'],
 ];
 const PROOF = `<table class="proof"><thead><tr><th>Part</th><th>How we tested it</th><th>Result</th><th>What we learned</th></tr></thead><tbody>${RESULTS.map(([art, part, how, score, unit, learned, file]) => `<tr><th scope="row">${art}<span>${part}</span></th><td>${how}</td><td><b>${score}</b> ${unit}</td><td>${learned}<small><b>Source:</b> our run, ${file}</small></td></tr>`).join('')}</tbody></table>
-<p class="limit"><b>Not proven yet:</b> AI wrote and checked the right answers. No person has scored them, and no advisor or farmer has tried this.</p>`;
+<p class="limit"><b>Not proven yet:</b> AI wrote and checked the right answers. No person has scored them, and no advisor or farmer has tried this.</p><p class="studyLinks"><a class="cite" href="${RESULTS_ONLINE}" target="_blank" rel="noopener">See every test case</a></p>`;
 
 function drawTech(body, tab = 'map') {
   body.innerHTML = `<section><h1 tabindex="-1">Architecture</h1><p>Grace never gets the forecast. Code, not AI, compares what she heard with it.</p>
