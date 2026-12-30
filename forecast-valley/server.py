@@ -48,6 +48,7 @@ REREAD = defaultdict(Lock)  # one lock for each report, so nobody pays twice for
 READING = BoundedSemaphore(2)  # online, only this many reports are read at once: the server is small
 KEEP = 6 * 3600  # seconds an online visitor's reports are kept
 MAX_SAVED = 10  # reports one online visitor can keep
+A_KEY = re.compile(r"sk-ant-[A-Za-z0-9_\-]{10}")  # a key pasted where words belong
 NEED_KEY = "Add your Claude API key first. The button is at the top of the page."
 PAGE_FILES = {".html", ".css", ".js", ".txt", ".png"}  # never serve this file or anything private
 
@@ -61,7 +62,7 @@ def client_for(key: str | None) -> anthropic.Anthropic:
     if key:
         if not re.fullmatch(r"sk-ant-[A-Za-z0-9_\-]{20,300}", key) or key.startswith("sk-ant-admin"):
             raise KeyProblem("That doesn't look like a Claude API key. It should start with sk-ant-api.")
-        return anthropic.Anthropic(api_key=key)
+        return anthropic.Anthropic(api_key=key, base_url="https://api.anthropic.com")  # the key goes nowhere else
     if PUBLIC:
         raise KeyProblem(NEED_KEY)
     try:
@@ -98,6 +99,8 @@ def text(value) -> str:
         raise ValueError("Please write something first.")
     if len(value) > MAX_WORDS:
         raise ValueError(f"Please keep it under {MAX_WORDS} characters.")
+    if A_KEY.search(value):
+        raise ValueError("That looks like an API key. Please delete it from your message.")
     return value.strip()
 
 
@@ -112,12 +115,14 @@ def load_report(report_id, shelf: Path) -> dict:
         report = json.loads(saved.read_text())  # someone else may have just finished it
         if report.get("version") == VERSION:
             return report
+        if PUBLIC:  # never use the owner's key for a visitor
+            raise ValueError("That report is out of date. Please upload it again.")
         # The reader has improved since this was saved, so read the kept original again.
         try:
             kind = report["kind"]
             report = read_report((shelf / f"{report_id}{KINDS[kind]}").read_bytes(), kind, make_client()) | {"kind": kind}
         except (AnswerError, anthropic.APIError, SystemExit) as error:
-            print(f"Reading {report_id} again failed: {type(error).__name__}: {error}", file=sys.stderr)
+            print(f"Reading {report_id} again failed: {type(error).__name__}" + ("" if PUBLIC else f": {error}"), file=sys.stderr)
             raise ValueError("That report could not be read this time. Please try again.") from error
         fresh = saved.with_suffix(".new")
         fresh.write_text(json.dumps(report, ensure_ascii=False, indent=2))
@@ -151,6 +156,8 @@ def upload(body: dict, client, shelf: Path) -> dict:
         raise ValueError("That file could not be read.") from error
     if not data.strip():
         raise ValueError("That file is empty.")
+    if kind == "text/plain" and A_KEY.search(data.decode("utf-8", "ignore")):
+        raise ValueError("That text has an API key in it. Please delete the key first.")
     report_id = hashlib.sha256(data).hexdigest()[:16]
     saved = shelf / f"{report_id}.json"
     if not saved.exists() or not is_current(saved):
@@ -241,6 +248,8 @@ def library() -> dict:
     }
 
 
+PAGES = {"/", "/healthz", "/api/status", "/api/library", "/api/find", "/api/page", "/api/reports", "/api/original"} | {
+    "/" + p.relative_to(HERE).as_posix() for p in HERE.rglob("*") if p.suffix in PAGE_FILES and not p.is_relative_to(REPORTS)}
 ROUTES = {"/api/explain": explain, "/api/coach": correct, "/api/ask": ask, "/api/report": upload, "/api/key": check_key}
 
 
@@ -281,11 +290,13 @@ class Handler(SimpleHTTPRequestHandler):
         return REPORTS / f"visitor-{hashlib.sha256(visitor.encode()).hexdigest()[:32]}"
 
     def log_message(self, form, *args):
-        """Online, log only which page was asked for, never what someone typed."""
+        """Online, log only which page was asked for, never what someone typed. An address we don't know could hold anything."""
         if not PUBLIC:
             super().log_message(form, *args)
         elif form.startswith('"%s"'):
-            print(self.command, urlsplit(self.path).path, *args[1:2], file=sys.stderr)
+            path = urlsplit(getattr(self, "path", "")).path
+            known = path in PAGES or path in ROUTES
+            print(self.command if known and self.command in {"GET", "HEAD", "POST"} else "?", path if known else "(unknown address)", *args[1:2], file=sys.stderr)
 
     def do_GET(self):
         url = urlsplit(self.path)
@@ -313,6 +324,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.reply(200, report_library(query["report"], int(query.get("place", 0)), query.get("area", ""), shelf) if query.get("report") else library())
             if route == "/api/find":
                 report, words = load_report(query.get("report"), shelf), query.get("words", "")[:80]
+                if A_KEY.search(words):
+                    raise ValueError("That looks like an API key. Please type a place instead.")
                 return self.reply(200, {"places": find_places(report, words), "note": no_lean_note(report, words)})
             if route == "/api/page":  # the report's real page, with the quoted words in yellow
                 load_report(query.get("report"), shelf)
@@ -332,7 +345,6 @@ class Handler(SimpleHTTPRequestHandler):
                 data = (shelf / f"{query['report']}{KINDS[kind]}").read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", kind + ("; charset=utf-8" if kind == "text/plain" else ""))
-                self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 return self.wfile.write(data)
@@ -344,9 +356,9 @@ class Handler(SimpleHTTPRequestHandler):
         route = ROUTES.get(self.path)
         if route is None or not self.is_ours() or self.headers.get("Content-Type") != "application/json":
             return self.reply(404, {"error": "Not found."})
-        shelf, busy = self.shelf(), False
+        shelf, busy, client, theirs = self.shelf(), False, None, self.headers.get("X-Claude-Key")
         try:
-            client = client_for(self.headers.get("X-Claude-Key"))  # before the file, so nothing big is read without a key
+            client = client_for(theirs)  # before the file, so nothing big is read without a key
             if PUBLIC and route is upload:
                 busy = READING.acquire(timeout=60)
                 if not busy:
@@ -376,6 +388,8 @@ class Handler(SimpleHTTPRequestHandler):
         finally:
             if busy:
                 READING.release()
+            if theirs and client:
+                client.close()  # nothing keeps the visitor's key once they have their answer
 
     def reply(self, status: int, data: dict):
         out = json.dumps(data).encode()
@@ -389,13 +403,24 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Content-Security-Policy", RULES)
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if PUBLIC:
+            self.send_header("Strict-Transport-Security", "max-age=31536000")  # never send a key unencrypted
         if self.new_visitor:
             self.send_header("Set-Cookie", f"visitor={self.new_visitor}; Path=/; Max-Age={KEEP}; HttpOnly; Secure; SameSite=Lax")
         super().end_headers()
+
+
+class Site(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """Online, note only what kind of error it was. The details could hold something private."""
+        if not PUBLIC:
+            return super().handle_error(request, client_address)
+        print(f"Request failed: {type(sys.exc_info()[1]).__name__}", file=sys.stderr)
 
 
 if __name__ == "__main__":
     if PUBLIC and not SITE:
         raise SystemExit("Set RENDER_EXTERNAL_HOSTNAME to this site's address, such as my-site.onrender.com")
     print(f"Open https://{SITE}" if PUBLIC else f"Open http://localhost:{PORT}")
-    ThreadingHTTPServer(("0.0.0.0" if PUBLIC else "127.0.0.1", PORT), partial(Handler, directory=str(HERE))).serve_forever()
+    Site(("0.0.0.0" if PUBLIC else "127.0.0.1", PORT), partial(Handler, directory=str(HERE))).serve_forever()

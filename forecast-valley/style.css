@@ -190,7 +190,7 @@ footer nav :is(button, a) { min-height: 30px; padding: 4px 0; border: 0; backgro
 
 /* The visitor's own Claude key */
 #keyButton { display: flex; align-items: center; gap: 7px; background: var(--sun); color: var(--ink); font-weight: 600; white-space: nowrap; } #keyButton:hover { background: var(--sun-dark); } #keyButton svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-#keyBox { width: min(460px, 92vw); padding: 26px 28px; border: 0; border-radius: var(--r); color: var(--ink); } #keyBox::backdrop { background: #111a4499; } #keyBox h2 { margin: 0 0 8px; font-size: 20px; } #keyBox p { margin: 0 0 14px; } #keyBox label { display: block; margin-bottom: 6px; } #keyBox input { min-height: 44px; margin-bottom: 10px; font-size: 16px; } #keyBox .fine { font-size: 13px; color: var(--soft); }
+#keyBox { width: min(460px, 92vw); padding: 26px 28px; border: 0; border-radius: var(--r); color: var(--ink); } #keyBox::backdrop { background: #111a4499; } #keyBox h2 { margin: 0 0 8px; font-size: 20px; } #keyBox p { margin: 0 0 14px; } #keyBox label { display: block; margin-bottom: 6px; } #keyBox input { min-height: 44px; margin-bottom: 10px; font-size: 16px; } #keyBox .fine { font-size: 13px; color: var(--soft); } #keyBox [hidden] { display: none; } .hush:not(:placeholder-shown) { -webkit-text-security: disc; } /* dots, without the password field that makes browsers offer to save it */
 .keyRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; } .keyRow a { margin-left: auto; }
 
 /* Phones: the bar takes two rows, and everything sits in one column */

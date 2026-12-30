@@ -2,7 +2,7 @@
 // Both views (Simple and 3D) show the same moment: `now` holds it, and show() draws it.
 import { F, GROUPS, WETTER, kinds, layout, pickSeason, seasons } from './picture.js';
 import { choice, choiceKey, getLibrary } from './forecast.js';
-import { keyHeader, refused, setUpKey } from './key.js';
+import { hasKey, keyHeader, refused, setUpKey } from './key.js';
 import { drawReport, onReport } from './report.js';
 import { reportLessons } from './lessons.js';
 import { stopWalk, briefOf, proof } from './explain.js';
@@ -29,6 +29,7 @@ const safe = (text) => { const d = document.createElement('div'); d.textContent 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function post(path, body) {
+  if (hasKey(JSON.stringify(body))) throw new Error('That looks like an API key. Delete it from your message, and use the key button at the top.');
   const headers = { 'Content-Type': 'application/json', ...(await keyHeader()) }; let r;
   try { r = await fetch(path, { method: 'POST', headers, body: JSON.stringify({ ...choice(), ...body }) }); } catch { throw new Error("Grace can't hear you right now. Check that the server is running, then try again."); }
   const data = await r.json().catch(() => ({}));

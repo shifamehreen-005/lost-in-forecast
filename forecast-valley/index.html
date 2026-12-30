@@ -95,11 +95,12 @@
   <form id="keyForm" novalidate>
     <h2 id="keyTitle">Use your Claude API key</h2>
     <p>Grace, the coach and the report reader run on <b>Claude Opus 5.6</b>. What you use is billed to your Claude account. One practice try costs about 1 to 3 US cents. Reading a report costs about 15 to 50.</p>
-    <label for="keyInput">Your key</label>
-    <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-api…" aria-describedby="keyError keySafe">
+    <div id="keyAdd"><label for="keyInput">Your key</label>
+    <input id="keyInput" class="hush" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore placeholder="sk-ant-api…" aria-describedby="keyError keySafe"></div>
     <p class="error" id="keyError" role="alert"></p>
-    <p class="fine" id="keySafe">Your key stays in this browser tab until you close it. It passes through this site's server to reach Claude, and is never saved there.</p>
-    <div class="keyRow"><button type="submit" class="main" id="keySave">Save key</button><button type="button" class="soft" id="keyClose">Close</button><button type="button" class="link" id="keyRemove" hidden>Remove key</button><a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a></div>
+    <p id="keyDone" role="status" hidden>Your key is deleted from this page. To switch it off everywhere, delete it in <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">your Claude account</a> too.</p>
+    <p class="fine" id="keySafe"><b>Your key is private.</b> It is never saved or shown to anyone, including us. It passes through this site's server only to reach Claude. This page deletes it when you close or reload the tab, or after 30 minutes without use. To be extra safe, use a key made just for this site.</p>
+    <div class="keyRow"><button type="submit" class="main" id="keySave">Use this key</button><button type="button" class="main" id="keyRemove" hidden>Delete key</button><button type="button" class="soft" id="keyClose">Close</button><a id="keyGet" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Get a key</a></div>
   </form>
 </dialog>
 <noscript>This page needs JavaScript to run.</noscript>

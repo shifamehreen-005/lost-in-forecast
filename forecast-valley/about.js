@@ -55,7 +55,7 @@ ${box(0, R2, 'data', who('advisor'), 'Advisor', 'browser')}${box(1, R2, 'ai', wh
 ${box(1, R3, 'ai', BOT, 'Fact check', 'sees the forecast')}
 </svg>`;
 const TECH = `<ul class="key"><li class="ai">Claude call</li><li class="code">Plain code</li><li class="data">Data or person</li></ul>${MAP}
-<dl class="facts"><dt>Stack</dt><dd>Claude Opus 5.6, Python, Pydantic, plain JavaScript, Three.js</dd><dt>API key</dt><dd>Online, each visitor uses their own. It is never saved on the server</dd></dl>`;
+<dl class="facts"><dt>Stack</dt><dd>Claude Opus 5.6, Python, Pydantic, plain JavaScript, Three.js</dd><dt>API key</dt><dd>Online, each visitor uses their own. It is never saved, and is deleted after 30 minutes without use</dd></dl>`;
 
 /* Every number here comes from a saved run in grace/results. Change them only together with a new run. */
 const pic = (name) => `<img src="img/${name}.png" alt="">`, sign = (art) => `<svg viewBox="52 6 64 56" aria-hidden="true">${art}</svg>`;

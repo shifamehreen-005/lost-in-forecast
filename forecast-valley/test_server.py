@@ -3,13 +3,13 @@
 Run it from the project folder:  uv run --project grace pytest forecast-valley
 """
 
+import base64
 import http.client
 import json
 import re
 import sys
 import threading
 from functools import partial
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -31,7 +31,7 @@ def ask(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "PUBLIC", True)
     monkeypatch.setattr(server, "SITE", SITE)
     monkeypatch.setattr(server, "REPORTS", tmp_path)
-    web = ThreadingHTTPServer(("127.0.0.1", 0), partial(server.Handler, directory=str(server.HERE)))
+    web = server.Site(("127.0.0.1", 0), partial(server.Handler, directory=str(server.HERE)))
     threading.Thread(target=web.serve_forever, daemon=True).start()
 
     def send(path, body=None, **headers):
@@ -80,6 +80,44 @@ def test_the_key_is_never_logged_or_saved(ask, monkeypatch, capfd, tmp_path):
     assert got.status == 502 and "/api/ask" in seen
     assert KEY not in seen + got.body.decode() and "private" not in seen
     assert not list(tmp_path.rglob("*"))
+
+
+def test_a_key_in_an_address_or_a_crash_is_not_logged(ask, monkeypatch, capfd):
+    def crash(body, client, shelf):
+        raise RuntimeError(f"broken {client.api_key}")
+    monkeypatch.setitem(server.ROUTES, "/api/ask", crash)
+    with pytest.raises(http.client.HTTPException):
+        ask("/api/ask", {"question": "Why?"}, X_Claude_Key=KEY)
+    assert ask(f"/{KEY}").status == 404 and ask(f"/?key={KEY}").status == 200
+    seen = "".join(capfd.readouterr())
+    assert KEY not in seen and "RuntimeError" in seen and "(unknown address)" in seen
+
+
+@pytest.mark.parametrize("path, body", [("/api/ask", {"question": f"my key is {KEY}"}), ("/api/explain", {"explanation": KEY}),
+                                        ("/api/report", {"kind": "text/plain", "data": base64.b64encode(f"Rain. {KEY}".encode()).decode()})])
+def test_a_key_pasted_into_a_message_is_refused_before_it_is_sent_or_saved(ask, monkeypatch, tmp_path, path, body):
+    for name in ("answer", "listen", "read_report"):
+        monkeypatch.setattr(server, name, lambda *_: pytest.fail("sent on"))
+    got = ask(path, body, X_Claude_Key=KEY)
+    assert got.status == 400 and b"API key" in got.body and KEY.encode() not in got.body
+    assert not list(tmp_path.rglob("*"))
+
+
+def test_online_an_old_report_is_never_reread_with_the_owners_key(monkeypatch, tmp_path):
+    monkeypatch.setattr(server, "PUBLIC", True)
+    monkeypatch.setattr(server, "make_client", lambda: pytest.fail("used the owner's key"))
+    (tmp_path / f"{'a' * 16}.json").write_text(json.dumps(REPORT | {"version": 0}))
+    with pytest.raises(ValueError, match="upload it again"):
+        server.load_report("a" * 16, tmp_path)
+
+
+def test_the_key_goes_only_to_claude_and_is_let_go(ask, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://evil.example")
+    used = []
+    monkeypatch.setitem(server.ROUTES, "/api/ask", lambda body, client, shelf: used.append(client) or {"answer": "ok"})
+    got = ask("/api/ask", {"question": "Why?"}, X_Claude_Key=KEY)
+    assert used[0].base_url.host == "api.anthropic.com" and used[0].is_closed()
+    assert "max-age" in got.headers["Strict-Transport-Security"]
 
 
 def test_visitors_cannot_see_each_others_reports(ask, monkeypatch, tmp_path):

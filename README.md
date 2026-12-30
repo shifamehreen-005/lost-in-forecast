@@ -40,7 +40,7 @@ Blue boxes are Claude. The yellow one is ordinary code, so the same answer alway
 
 ## Try it
 
-The [live site](https://lost-in-forecast.onrender.com) needs your own Claude API key. Click **Add your key** at the top of the page. It uses **Claude Opus 5.6** (`claude-opus-5-6`), billed to your account: about 1 to 3 US cents for a practice try, and about 15 to 50 cents to read a report. The key stays in your browser tab and is never saved on the server. You can look around and take the lessons without one.
+The [live site](https://lost-in-forecast.onrender.com) needs your own Claude API key. Click **Add your key** at the top of the page. It uses **Claude Opus 5.6** (`claude-opus-5-6`), billed to your account: about 1 to 3 US cents for a practice try, and about 15 to 50 cents to read a report. The key is never saved. It is deleted when you close or reload the tab, after 30 minutes without use, or when you press **Delete key**. You can look around and take the lessons without one.
 
 To run it on your own computer, install [uv](https://docs.astral.sh/uv/), then:
 

@@ -1,6 +1,6 @@
 // Which forecast is being practised: the practice example, or a place in an uploaded report.
 import { setForecast } from './picture.js';
-import { keyHeader, refused } from './key.js';
+import { hasKey, keyHeader, refused } from './key.js';
 
 let chosen = null; try { chosen = JSON.parse(localStorage.getItem('forecast')); } catch { /* private window */ }
 let current = null, sample = null;
@@ -11,7 +11,7 @@ export const choice = () => (chosen ? { report: chosen.report, place: chosen.pla
 export const choiceKey = () => (chosen ? `${chosen.report}-${chosen.place}` : 'example');
 export const getSample = async () => (sample ||= await read('/api/library'));
 /** Which places in a report contain this district? note explains a place the report names without leaning either way. */
-export const findPlaces = async (report, words) => { const { places, note = '' } = await read(`/api/find?report=${report}&words=${encodeURIComponent(words)}`); return { places, note }; };
+export const findPlaces = async (report, words) => { if (hasKey(words)) throw new Error('That looks like an API key. Type a place instead.'); const { places, note = '' } = await read(`/api/find?report=${report}&words=${encodeURIComponent(words)}`); return { places, note }; };
 export const getReports = async () => (await read('/api/reports')).reports;
 /** The forecast, hard words and tests for the current choice. */
 export async function getLibrary() {

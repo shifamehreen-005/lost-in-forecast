@@ -55,4 +55,8 @@ sequenceDiagram
     Note over S: The key is never saved or logged
 ```
 
+The key is kept only in the open page's memory, so the browser never writes it to disk. It is deleted when the visitor presses **Delete key**, closes or reloads the tab, or leaves it unused for 30 minutes. The server uses it for one request, sends it only to Claude's own address, and then lets it go. If someone pastes a key into a message by mistake, the message is refused before it is sent on or saved.
+
+This protects the key on this site. Only its owner can switch it off everywhere, by deleting it in their Claude account.
+
 Each visitor sees only the reports they added. Reports are deleted when the server sleeps or restarts. Otherwise they are cleared after about six hours, the next time someone adds a report.
