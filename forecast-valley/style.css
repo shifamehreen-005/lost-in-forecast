@@ -162,7 +162,7 @@ footer nav :is(button, a) { min-height: 30px; padding: 4px 0; border: 0; backgro
 .cast figcaption { padding: 8px 4px 18px; color: #fff; text-align: center; font-size: 12px; line-height: 1.4; } .cast figcaption b { display: block; font-size: 13px; } .hero .cast { gap: 0; }
 #aboutBody .fine { font-size: 13px; color: var(--soft); } #aboutBody .fine b { color: var(--ink); } #aboutBody .fine.aside { font-size: 12px; color: #636b84; }
 #aboutBody .finding { display: flex; align-items: center; gap: 24px; max-width: 820px; margin: 22px 0 18px; padding: 18px 24px; background: var(--ink); color: #fff; font-size: 20px; line-height: 1.35; } .finding b { font-size: 46px; line-height: 1; }
-.proof small b { color: var(--ink); }
+.proof small b { color: var(--ink); } .proof.steps { margin-bottom: 14px; } .proof.steps td:nth-child(n) { width: auto; } .proof.steps + .fine { margin: 0 0 26px; }
 #aboutBody .gap { grid-template-columns: 180px 1fr; }
 .proof td small b { display: inline; font-size: 12px; font-weight: 600; }
 /* The visitor's own Claude key */

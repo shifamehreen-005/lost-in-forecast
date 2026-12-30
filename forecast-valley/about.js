@@ -55,7 +55,18 @@ ${box(0, R1, 'data', DOC, 'Report', 'PDF, image or text')}${box(1, R1, 'ai', BOT
 ${box(0, R2, 'data', who('advisor'), 'Advisor', 'browser')}${box(1, R2, 'ai', who('grace'), 'Grace', 'never sees the forecast')}${box(2, R2, 'code', CODE, 'Judge', 'compare.py')}${box(3, R2, 'ai', who('coach'), 'Coach', 'coach.py')}${box(4, R2, 'ai', who('grace-understood'), 'Coach check', 'a fresh Grace, and facts')}
 ${box(1, R3, 'ai', BOT, 'Fact check', 'sees the forecast')}
 </svg>`;
+/* What the Report page does with a file, and how each part is kept honest. */
+const REPORT_PAGE = `<h3>What the Report page does</h3>
+<table class="proof steps"><thead><tr><th>Part</th><th>What Claude does</th><th>What keeps it honest</th></tr></thead><tbody>${[
+  ['First look', 'Says what the report is, from its opening pages', 'Each line links to its page', 'ask_report.py'],
+  ['Rain forecast', 'Finds the rain outlook, dates, risks and advice', 'Code looks for each quote in the report. A second read must agree on the rain', 'reader.py, quotes.py'],
+  ['Maps and scans', 'Reads pages whose words are locked in a picture', 'These are marked “check”. A chance on a map is shown only if two reads agree', 'pages.py, reader.py'],
+  ['Your questions', 'Answers from the whole report, with quotes', 'Code checks the quotes and numbers. A second read looks for mistakes', 'ask_report.py'],
+  ['Main points', 'Picks what is worth explaining to a farmer', 'Only points that pass a check are kept', 'learn.py'],
+].map(([part, does, honest, file]) => `<tr><th scope="row">${part}</th><td>${does}</td><td>${honest}<small>${file}</small></td></tr>`).join('')}</tbody></table>
+<p class="fine">What can’t be proven is left out or marked “check”.</p>`;
 const TECH = `<ul class="key"><li class="ai">Claude call</li><li class="code">Plain code</li><li class="data">Data or person</li></ul>${MAP}
+${REPORT_PAGE}
 <dl class="facts"><dt>Stack</dt><dd>Claude Opus 5.6, Python, Pydantic, plain JavaScript, Three.js</dd><dt>API key</dt><dd>Online, each visitor uses their own. It is never saved, and is deleted after 30 minutes without use</dd></dl>`;
 
 /* Every number here comes from a saved run in grace/results, or a script that prints its result (check_cites.py, try_facts.py, try_topics.py). Change them only together with a new run. */

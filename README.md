@@ -39,6 +39,30 @@ The report says a drier season is more likely, with a 30% chance of more rain th
 | Advisor, trying again | "It will probably be drier, but it could still rain more." |
 | Grace | She expects a drier season, and knows it could change |
 
+## How a report is read
+
+```mermaid
+flowchart TD
+    F([PDF, picture or text]) --> P[Get the words from each page,<br/>and find pages that are pictures]
+    P --> R[Claude finds the rain outlook,<br/>dates, risks and advice]
+    R --> Q[Check that each quote<br/>is in the report]
+    Q --> S[Claude reads the quotes again.<br/>It never sees its first rain answer]
+    S --> J{Do both agree?}
+    J -->|yes| Y([Shown, with a link to the page])
+    J -->|no| N([Marked for checking,<br/>or left out])
+
+    classDef ai fill:#e2eaff,stroke:#0d4bd1,color:#111a44
+    classDef code fill:#ffe9a8,stroke:#b98900,color:#111a44
+    class R,S ai
+    class P,Q,J code
+```
+
+Blue boxes are Claude, and yellow ones are ordinary code. Some PDFs have pages that are really pictures, and maps with the chances printed inside. Code can't check those words, so they are read twice and used only if both reads agree. In a full scan, every line is marked "check".
+
+Questions work in a similar way. Claude has to quote the report, code checks the quotes and numbers, and a second read looks for mistakes. If the answer still doesn't hold up, the tool says it isn't sure.
+
+[How it works, and why](docs/how-it-works.md) has more, and [test results](docs/test-results.md#report-reading-the-forecast) shows how each step was tested on 10 official reports.
+
 ## How one try works
 
 ```mermaid
