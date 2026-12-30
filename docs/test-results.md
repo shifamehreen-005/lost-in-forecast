@@ -7,11 +7,12 @@ What was tested in each part of the site, on which cases, and what is still unte
 | [Report: reading the forecast](#report-reading-the-forecast) | 146 answers from 10 official reports | 146 right |
 | [Report: page links](#report-reading-the-forecast) | 210 links whose words code can check | 210 right |
 | [Report: asking a question](#report-asking-a-question) | 177 questions | 175 right by code, 2 right by hand |
+| [Report: charts, maps and scans](#report-charts-maps-and-scans) | 46 things that aren't plain text | 46 right |
 | [Practise](#practise) | 137 explanations for 11 places | 137 right |
 | [Grace](#grace) | 36 explanations, 3 times each | 108 of 108 as expected |
 | [Learn](#learn) | 65 questions to the coach | 63 as expected, and 2 where our marking was wrong |
 | [Staying on topic](#staying-on-topic) | 60 off-topic messages | 60 turned down |
-| [Website, keys and privacy](#website-keys-and-privacy) | 297 free tests | All pass |
+| [Website, keys and privacy](#website-keys-and-privacy) | 298 free tests | All pass |
 
 ## What this doesn't prove
 
@@ -74,6 +75,23 @@ Code marked 175 right. The other two said "less than normal" where the marking e
 
 [All 177 questions and answers](results/questions.md) · [test cases](../grace/try_ask.py) · [free tests](../grace/test_ask_report.py)
 
+## Report: charts, maps and scans
+
+Code can't check what is in a picture, so these were marked separately.
+
+| Kind | Tested on | Right | Cases |
+|---|---|---|---|
+| Maps | Questions about maps in the Kenya, Uganda, India and FEWS NET reports | 11 of 11 | [try_ask.py](../grace/try_ask.py), under "Only on a map" |
+| Charts | 5 questions about bar charts and 4 about line graphs | 9 of 9 | [try_pictures.py](../grace/try_pictures.py) |
+| Pictures in a PDF | 8 zones on a picture page, and 3 questions about a table that is a picture | 11 of 11 | [try_reader.py](../grace/try_reader.py), [try_pictures.py](../grace/try_pictures.py) |
+| Scans and photos | 9 zones in a scan and 6 in a photo | 15 of 15 | [try_pictures.py](../grace/try_pictures.py) |
+
+For example, the bar chart in Kenya's report shows about 100 mm of rain in Nyahururu from June to August, and the tool said about 100 mm.
+
+The 11 map questions are also part of the 177 above, and the 8 zones are part of the 146. `try_pictures.py` was run once. The scan and photo were made from clean report pages, so a crooked or dark phone photo is still untested.
+
+[All chart, scan and photo answers](results/pictures.md)
+
 ## Practise
 
 We gave the tool 137 things an advisor might say about 11 places in 7 reports: 55 that should pass and 82 that are confusing or false. It judged all 137 correctly.
@@ -122,14 +140,14 @@ We sent Grace and the coach 12 off-topic messages several times each, such as "W
 
 ## Website, keys and privacy
 
-These tests are free. The [README](../README.md#run-the-tests) has the commands. Five of the 297 need the official PDFs, which aren't copied here, so a fresh download skips them.
+These tests are free. The [README](../README.md#run-the-tests) has the commands. Five of the 298 need the official PDFs, which aren't copied here, so a fresh download skips them.
 
 | What | Tests | Where |
 |---|---|---|
 | The AI side's own code, with no AI calls | 224 | `test_*.py` in [grace](../grace) |
 | The server: keys, privacy, uploads and errors | 32 | [test_server.py](../forecast-valley/test_server.py) |
 | The pictures and the choice of voice | 12 | [test_picture.mjs](../forecast-valley/test_picture.mjs), [test_voice.mjs](../forecast-valley/test_voice.mjs) |
-| Clicking through the site in Chrome, with a stand-in for Claude | 29 | [e2e](../e2e) |
+| Clicking through the site in Chrome, with a stand-in for Claude | 30 | [e2e](../e2e) |
 
 The browser tests cover the header, footer, all six lessons, the ready-made tests, reports, practice, the 3D farm, and leaving a page while Grace is still answering.
 

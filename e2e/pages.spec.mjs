@@ -34,6 +34,22 @@ test('About leads to practice, the tech and the test results', async ({ page }) 
   await expect(chat(page)).toBeVisible();
 });
 
+test('the tech page shows a real example of each kind of page it reads', async ({ page }) => {
+  await page.goto('/#tech');
+  const kinds = page.locator('.kinds button'), shown = page.locator('#kindShown');
+  await expect(kinds).toHaveCount(6);
+  await expect(kinds.first()).toHaveAttribute('aria-pressed', 'true');
+  for (const [name, words, source] of [['Tables', '2nd to 3rd week of October', 'Kenya, page 4'], ['Maps', '50% chance', 'Kenya, page 3'], ['Charts', 'About 100 mm', 'Kenya, page 17'], ['Scans and photos', 'The usual amount, or more', 'Southern Africa, page 5']]) {
+    const kind = kinds.filter({ hasText: name });
+    await kind.focus();
+    await page.keyboard.press('Enter');
+    await expect(kind).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.kinds [aria-pressed=true]')).toHaveCount(1);
+    await expect(shown).toContainText(words);
+    await expect(shown.getByRole('link', { name: source })).toHaveAttribute('href', /^https:.*#page=\d+$/);
+  }
+});
+
 test('every footer button goes where it says, and links open the named source', async ({ page }) => {
   for (const [name, address] of [['Report', '#report'], ['Practise', '#practice'], ['Learn', '#learn-1'], ['How it works', '#tech'], ['Test results', '#tech'], ['Try the tests', '#tests']]) {
     await page.goto('/#about');

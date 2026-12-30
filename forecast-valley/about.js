@@ -1,5 +1,6 @@
 // The About page: the problem as a short comic, then how it works. Its Tech side is one architecture diagram.
 import { tenTiles, belief, face } from './simple.js';
+import { KINDS_VIEW, wireKinds } from './reading.js';
 import { COSA, HELIOS, FARMER_STUDY } from './links.js';
 
 const ARROW = '<svg class="arrow" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg>';
@@ -55,25 +56,25 @@ ${box(0, R1, 'data', DOC, 'Report', 'PDF, image or text')}${box(1, R1, 'ai', BOT
 ${box(0, R2, 'data', who('advisor'), 'Advisor', 'browser')}${box(1, R2, 'ai', who('grace'), 'Grace', 'never sees the forecast')}${box(2, R2, 'code', CODE, 'Judge', 'compare.py')}${box(3, R2, 'ai', who('coach'), 'Coach', 'coach.py')}${box(4, R2, 'ai', who('grace-understood'), 'Coach check', 'a fresh Grace, and facts')}
 ${box(1, R3, 'ai', BOT, 'Fact check', 'sees the forecast')}
 </svg>`;
-/* What the Report page does with a file, and how each part is kept honest. */
-const REPORT_PAGE = `<h3>What the Report page does</h3>
-<table class="proof steps"><thead><tr><th>Part</th><th>What Claude does</th><th>What keeps it honest</th></tr></thead><tbody>${[
-  ['First look', 'Says what the report is, from its opening pages', 'Each line links to its page', 'ask_report.py'],
-  ['Rain forecast', 'Finds the rain outlook, dates, risks and advice', 'Code looks for each quote in the report. A second read must agree on the rain', 'reader.py, quotes.py'],
-  ['Maps and scans', 'Reads pages whose words are locked in a picture', 'These are marked “check”. A chance on a map is shown only if two reads agree', 'pages.py, reader.py'],
-  ['Your questions', 'Answers from the whole report, with quotes', 'Code checks the quotes and numbers. A second read looks for mistakes', 'ask_report.py'],
-  ['Main points', 'Picks what is worth explaining to a farmer', 'Only points that pass a check are kept', 'learn.py'],
-].map(([part, does, honest, file]) => `<tr><th scope="row">${part}</th><td>${does}</td><td>${honest}<small>${file}</small></td></tr>`).join('')}</tbody></table>
-<p class="fine">What can’t be proven is left out or marked “check”.</p>`;
-const TECH = `<ul class="key"><li class="ai">Claude call</li><li class="code">Plain code</li><li class="data">Data or person</li></ul>${MAP}
-${REPORT_PAGE}
+/* The other things the Report page does. They work the same way, so they share one flow. */
+const ASK = icon('<path d="M-22-17h44v28H-4l-10 10V11h-8z"/><path d="M-5-7a5 5 0 1 1 6 5v3M1 6v.5"/>'), TICK = icon('<path d="M-22-17h44v28H-4l-10 10V11h-8z"/><path d="M-8-3l6 6 11-11"/>');
+const ASK_MAP = `<svg class="map" viewBox="-4 0 1184 178" role="img" aria-label="A third flow. You ask the report a question or ask for its main points. Claude answers with quotes, code checks the quotes, and a second read looks for mistakes. If it finds one, Claude gets one more try. What passes is shown with its page.">
+<text x="0" y="20" class="flow">3. Ask the report, or get its main points</text>
+<g class="links">${link(0, R1, 'question')}${link(1, R1, 'quotes')}${link(2, R1, 'found')}${link(3, R1, 'passed')}<path d="M${mid(3)} ${R1 + H}v28H${mid(1)}v-25"/></g><text x="${mid(2)}" y="${R1 + H + 22}">mistake: one more try</text>
+${box(0, R1, 'data', ASK, 'You', 'question or main points')}${box(1, R1, 'ai', BOT, 'Answerer', 'ask_report.py, learn.py')}${box(2, R1, 'code', CODE, 'Quote check', 'quotes.py')}${box(3, R1, 'ai', BOT, 'Second read', 'looks for mistakes')}${box(4, R1, 'data', TICK, 'Answer', 'with its page')}
+</svg>`;
+const TECH = `${KINDS_VIEW}<h2>Step by step</h2><ul class="key"><li class="ai">Claude call</li><li class="code">Plain code</li><li class="data">Data or person</li></ul>${MAP}
+${ASK_MAP}
+<p class="fine">What can’t be proven is left out or marked “check”.</p>
 <dl class="facts"><dt>Stack</dt><dd>Claude Opus 5.6, Python, Pydantic, plain JavaScript, Three.js</dd><dt>API key</dt><dd>Online, each visitor uses their own. It is never saved, and is deleted after 30 minutes without use</dd></dl>`;
 
 /* Every number here comes from a saved run in grace/results, or a script that prints its result (check_cites.py, try_facts.py, try_topics.py). Change them only together with a new run. */
 const pic = (name) => `<img src="img/${name}.png" alt="">`, sign = (art) => `<svg viewBox="52 6 64 56" aria-hidden="true">${art}</svg>`;
 const RESULTS = [
   [sign(BOT), 'Reader', '10 official reports, marked against answers written from each one.', '146 of 146', 'right', 'This checks rain, place and dates. We once found a wrong chance: it said 76 to 90% for most of Kenya, but the map says 50%. Our own answers had the same mistake. Both are fixed.', '30 Dec 2026, reader-20261230-134631.json and -134741.json'],
+  [sign(DOC), 'Maps, charts, scans', '11 map questions, 9 chart questions, 11 facts on picture pages, 15 zones from a scan and a photo.', '46 of 46', 'read right', 'A whole season was once missed because its page was a picture. Now the tool looks for such pages.', '30 Dec 2026, ask-20261230-135814.json, reader-20261230-134741.json and pictures-20261230-141849.json'],
   [sign(CODE), 'Page links', 'Every link whose words code can check, in the same 10 reports.', '210 of 210', 'on the right page', 'At first, 88 of 157 rain links opened the wrong page. We fixed that and tested again.', '30 Dec 2026, check_cites.py'],
+  [sign(ASK), 'Questions', '177 questions about the 10 reports. Many are traps.', '177 of 177', 'right', 'Code marked 175 right. The other 2 used different words for the same answer, and were right when compared with the page.', '30 Dec 2026, ask-20261230-135814.json'],
   [pic('grace'), 'Grace', '36 explanations, clear and confusing, 3 times each.', '108 of 108', 'as expected', 'She nearly always answers the same way. Real farmers vary more. She and the coach also turned down all 60 off-topic messages.', '30 Dec 2026, step2-20261230-135238.json and try_topics.py'],
   [sign(CODE), 'Judge, fact check', '137 true and false explanations for 11 places.', '137 of 137', 'right', 'Told "the usual rain, or more", Grace often said she was unsure, though she had understood. We fixed that. In a harder test, the fact check caught 19 false sentences and left 16 true ones alone, 3 times each.', '30 Dec 2026, practice-20261230-135617.json and try_facts.py'],
   [pic('coach'), 'Coach', 'Its fix for each of 82 explanations that went wrong, told to a fresh Grace.', '82 of 82', 'understood', 'Earlier runs had no safe fix for up to 8 of them, and then it shows none. It also answered 63 of 65 questions about reports as we expected.', '30 Dec 2026, practice-20261230-135617.json'],
@@ -84,6 +85,7 @@ const PROOF = `<table class="proof"><thead><tr><th>Part</th><th>How we tested it
 function drawTech(body, tab = 'map') {
   body.innerHTML = `<section><h1 tabindex="-1">Architecture</h1><p>Grace never gets the forecast. Code, not AI, compares what she heard with it.</p>
 <div class="chips techTabs"><button type="button" data-tab="map" aria-pressed="${tab === 'map'}">How it works</button><button type="button" data-tab="proof" aria-pressed="${tab === 'proof'}">Test results</button></div>${tab === 'map' ? TECH : PROOF}</section>`;
+  wireKinds(body);
   body.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { drawTech(body, b.dataset.tab); body.querySelector(`[data-tab=${b.dataset.tab}]`).focus(); }; });
 }
 /** side is 'about' or 'tech', and tab is which half of Tech to open. */

@@ -19,8 +19,8 @@ flowchart TD
     M -->|yes| S([Shown, with its page])
     M -->|no| X([Marked for checking,<br/>or left out])
 
-    classDef ai fill:#e2eaff,stroke:#0d4bd1,color:#111a44
-    classDef code fill:#ffe9a8,stroke:#b98900,color:#111a44
+    classDef ai fill:#fff0bd,stroke:#e0a800,color:#111a44
+    classDef code fill:#dfeaff,stroke:#0d4bd1,color:#111a44
     class A,B ai
     class Q,M code
 ```
